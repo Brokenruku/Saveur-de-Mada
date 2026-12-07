@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Command\MigrateCommand;
+use App\Model\TentativeConnexion;
+use App\Model\Utilisateur;
+use App\Service\Authentification;
+use App\Utils\Config;
+use App\Utils\DatabaseFactory;
+use flight\database\SimplePdo;
+use flight\Session;
+use PHPUnit\Framework\TestCase;
+
+final class AuthentificationTest extends TestCase
+{
+    private SimplePdo $db;
+    private Session $session;
+    private Authentification $auth;
+    /** @var list<string> */
+    private array $sessionIds = [];
+
+    protected function setUp(): void
+    {
+        $this->db = DatabaseFactory::create(new Config([
+            'database' => ['driver' => 'sqlite', 'file_path' => ':memory:'],
+        ]));
+        $this->db->exec('CREATE TABLE _migrations (name TEXT NOT NULL UNIQUE, applied_at TEXT NOT NULL)');
+        $sql = file_get_contents(__DIR__ . '/../../migrations/20261207000000_epices.sql');
+        self::assertIsString($sql);
+        $apply = new \ReflectionMethod(MigrateCommand::class, 'applyMigration');
+        $apply->setAccessible(true);
+        $apply->invoke(new MigrateCommand([]), $this->db, 'spices.sql', $sql);
+
+        $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_test_']);
+        $this->rememberSessionId();
+        $this->auth = new Authentification(
+            new Utilisateur($this->db),
+            new TentativeConnexion($this->db),
+            $this->session
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        $this->rememberSessionId();
+        foreach (array_unique($this->sessionIds) as $id) {
+            $this->session->destroy($id);
+        }
+    }
+
+    public function testRegistrationHashesPasswordAndAssignsOnlyUserRole(): void
+    {
+        self::assertTrue($this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123'));
+        $row = $this->db->runQuery(
+            'SELECT u.mot_de_passe_hash, r.code FROM utilisateurs u JOIN roles r ON r.id = u.id_role'
+        )->fetch();
+        self::assertIsArray($row);
+        self::assertSame('user', $row['code']);
+        self::assertNotSame('motdepasse123', $row['mot_de_passe_hash']);
+        self::assertTrue(password_verify('motdepasse123', $row['mot_de_passe_hash']));
+        self::assertFalse($this->auth->inscrire('Autre', 'MARIE@example.test', 'motdepasse123'));
+        self::assertTrue($this->auth->inscriptionConfirmee());
+        self::assertFalse($this->auth->inscriptionConfirmee());
+    }
+
+    public function testLoginRotatesSessionAndRejectsDisabledUsers(): void
+    {
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
+        $ancienId = $this->session->id();
+        $ancienCsrf = $this->auth->jetonCsrf();
+        self::assertFalse($this->auth->connecter('marie@example.test', 'incorrect', '127.0.0.1'));
+        self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        self::assertNotSame($ancienId, $this->session->id());
+        self::assertFalse($this->auth->verifierCsrf($ancienCsrf));
+        self::assertSame('user', $this->auth->utilisateur()['role'] ?? null);
+        $this->rememberSessionId();
+
+        $this->db->exec('UPDATE utilisateurs SET est_actif = 0');
+        self::assertNull($this->auth->utilisateur());
+        self::assertFalse($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        $this->auth->deconnecter();
+        self::assertNull($this->auth->utilisateur());
+    }
+
+    public function testCsrfAndFailedLoginLimit(): void
+    {
+        $jeton = $this->auth->jetonCsrf();
+        self::assertTrue($this->auth->verifierCsrf($jeton));
+        self::assertFalse($this->auth->verifierCsrf('invalide'));
+        self::assertFalse($this->auth->verifierCsrf(['csrf']));
+        for ($i = 0; $i < 5; $i++) {
+            self::assertFalse($this->auth->connexionLimitee('inconnu@example.test', '127.0.0.1'));
+            self::assertFalse($this->auth->connecter('inconnu@example.test', 'incorrect', '127.0.0.1'));
+        }
+        self::assertTrue($this->auth->connexionLimitee('inconnu@example.test', '127.0.0.1'));
+        self::assertFalse($this->auth->connexionLimitee('autre@example.test', '127.0.0.2'));
+    }
+
+    private function rememberSessionId(): void
+    {
+        $id = $this->session->id();
+        if ($id !== null) {
+            $this->sessionIds[] = $id;
+        }
+    }
+}

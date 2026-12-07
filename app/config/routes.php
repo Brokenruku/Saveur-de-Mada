@@ -8,23 +8,19 @@
  * @var \App\Utils\Config $config
  */
 
-use App\Controller\HomeController;
-use App\Controller\PostController;
+use App\Controller\AuthentificationController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
-
-    // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/posts', [PostController::class, 'index']);
-        $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
-
-        $router->group('/api', function (Router $router) {
-            $router->get('/posts', [PostController::class, 'apiIndex']);
-            $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
-        });
+        $router->get('/', [AuthentificationController::class, 'accueil']);
+        $router->get('/inscription', [AuthentificationController::class, 'formulaireInscription']);
+        $router->post('/inscription', [AuthentificationController::class, 'inscription']);
+        $router->get('/connexion', [AuthentificationController::class, 'formulaireConnexion']);
+        $router->post('/connexion', [AuthentificationController::class, 'connexion']);
+        $router->post('/deconnexion', [AuthentificationController::class, 'deconnexion']);
+        $router->get('/espace', [AuthentificationController::class, 'espace']);
     }
 }, [SecurityHeadersMiddleware::class]);

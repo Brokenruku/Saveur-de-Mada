@@ -23,7 +23,7 @@ class SpiceDatabaseTest extends TestCase
         ]));
         $this->db->exec('CREATE TABLE _migrations (name TEXT NOT NULL UNIQUE, applied_at TEXT NOT NULL)');
 
-        $sql = file_get_contents(__DIR__ . '/../../migrations/20261207000000_create_spice_business.sql');
+        $sql = file_get_contents(__DIR__ . '/../../migrations/20261207000000_epices.sql');
         self::assertIsString($sql);
         $apply = new \ReflectionMethod(MigrateCommand::class, 'applyMigration');
         $apply->setAccessible(true);
