@@ -7,9 +7,9 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | RAKOTONDRAINIBE Mendrika Denis |
+| Membre 1 (nom, prénom) | Brokenruku |
 | ETU 1 (numéro étudiant du membre 1) | 4064 |
-| Membre 2 (nom, prénom) | ANDRIAMANAMPISOA Koloina |
+| Membre 2 (nom, prénom) | DahKoul |
 | ETU 2 (numéro étudiant du membre 2) | 4078 |
 | Contexte choisi (gargote, papeterie, autre) | Epices |
 | Nom du projet | Saveur de Mada |
@@ -37,10 +37,10 @@
 
 ## Étape 1 : Organisation du binôme
 
-- [ ] Contexte et nom du projet choisis
-- [ ] Dépôt Git partagé créé, les deux membres y ont accès
-- [ ] `.gitignore` en place (au minimum `vendor/`)
-- [ ] Règles de travail écrites (branches, messages de commit)
+- [x] Contexte et nom du projet choisis
+- [x] Dépôt Git partagé créé, les deux membres y ont accès
+- [x] `.gitignore` en place (au minimum `vendor/`)
+- [x] Règles de travail écrites (branches, messages de commit)
 
 **Répartition du travail pour cette étape :** …
 
@@ -50,10 +50,10 @@
 
 ## Étape 2 : Environnement
 
-- [ ] PHP installé (version : …)
-- [ ] Composer installé (version : …)
-- [ ] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
-- [ ] Environnement identique ou comparable chez les deux membres
+- [x] PHP installé (version : …)
+- [x] Composer installé (version : …)
+- [x] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
+- [x] Environnement identique ou comparable chez les deux membres
 
 **Difficultés rencontrées et solutions trouvées :** …
 
@@ -61,7 +61,7 @@
 
 ## Étape 3 : Premier « Hello » avec Flight
 
-- [ ] FlightPHP installé
+- [x] FlightPHP installé
 - [ ] Une première route répond dans le navigateur
 - [ ] Choix de départ : minimal / squelette (barrer la mention inutile)
 - [ ] Le rôle de chaque dossier ou fichier principal est compris
