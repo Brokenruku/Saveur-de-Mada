@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Utilisateur;
 use App\Service\Authentification;
+use App\Service\Autorisation;
 use App\Utils\Config;
 use flight\Engine;
 
@@ -12,12 +14,14 @@ final class AuthentificationController
 {
     private Engine $app;
     private Authentification $auth;
+    private Autorisation $autorisation;
     private Config $config;
 
-    public function __construct(Engine $app, Authentification $auth, Config $config)
+    public function __construct(Engine $app, Authentification $auth, Autorisation $autorisation, Config $config)
     {
         $this->app = $app;
         $this->auth = $auth;
+        $this->autorisation = $autorisation;
         $this->config = $config;
     }
 
@@ -28,7 +32,7 @@ final class AuthentificationController
 
     public function formulaireInscription(): void
     {
-        $this->afficherInscription('', '', '');
+        $this->afficherInscription('', '', '', 'user');
     }
 
     public function inscription(): void
@@ -42,23 +46,25 @@ final class AuthentificationController
         $email = $data->__get('email');
         $motDePasse = $data->__get('mot_de_passe');
         $confirmation = $data->__get('confirmation');
+        $role = $data->__get('role');
         $nom = is_string($nom) ? trim($nom) : '';
         $email = is_string($email) ? strtolower(trim($email)) : '';
         $motDePasse = is_string($motDePasse) ? $motDePasse : '';
         $confirmation = is_string($confirmation) ? $confirmation : '';
+        $role = is_string($role) ? $role : '';
 
         if ($nom === '' || strlen($nom) > 100 || strlen($email) > 254
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false
             || strlen($motDePasse) < 8 || strlen($motDePasse) > 72
-            || $motDePasse !== $confirmation) {
+            || $motDePasse !== $confirmation || !in_array($role, Utilisateur::ROLES_COMPTE, true)) {
             $this->app->response()->status(422);
-            $this->afficherInscription($nom, $email, 'Vérifiez le nom, l’e-mail et les mots de passe (8 à 72 octets).');
+            $this->afficherInscription($nom, $email, 'Vérifiez le nom, l’e-mail, le rôle et les mots de passe (8 à 72 octets).', $role);
             return;
         }
 
-        if (!$this->auth->inscrire($nom, $email, $motDePasse)) {
+        if (!$this->auth->inscrire($nom, $email, $motDePasse, $role)) {
             $this->app->response()->status(422);
-            $this->afficherInscription($nom, $email, 'Impossible de créer ce compte. Vérifiez vos informations ou connectez-vous.');
+            $this->afficherInscription($nom, $email, 'Impossible de créer ce compte. Vérifiez vos informations ou connectez-vous.', $role);
             return;
         }
 
@@ -108,7 +114,7 @@ final class AuthentificationController
             $this->rediriger('connexion');
             return;
         }
-        if (!in_array($utilisateur['role'], ['user', 'manager', 'admin'], true)) {
+        if (!$this->autorisation->permet($utilisateur['role'], 'espace.acceder')) {
             $this->app->halt(403, 'Accès interdit.');
             return;
         }
@@ -144,10 +150,11 @@ final class AuthentificationController
         $response->send();
     }
 
-    private function afficherInscription(string $nom, string $email, string $erreur): void
+    private function afficherInscription(string $nom, string $email, string $erreur, string $role): void
     {
         $this->app->render('auth/inscription', [
-            'nom' => $nom, 'email' => $email, 'erreur' => $erreur, 'csrf' => $this->auth->jetonCsrf(),
+            'nom' => $nom, 'email' => $email, 'erreur' => $erreur, 'role' => $role,
+            'csrf' => $this->auth->jetonCsrf(), 'visiteur' => $this->auth->utilisateur() === null,
         ]);
     }
 
@@ -155,7 +162,7 @@ final class AuthentificationController
     {
         $this->app->render('auth/connexion', [
             'email' => $email, 'erreur' => $erreur, 'inscription' => $inscription,
-            'csrf' => $this->auth->jetonCsrf(),
+            'csrf' => $this->auth->jetonCsrf(), 'visiteur' => $this->auth->utilisateur() === null,
         ]);
     }
 }

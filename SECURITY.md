@@ -77,6 +77,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 
 ## Sessions and authentication
 
+- **Warning:** public registration allows anyone to choose `user`, `manager`, or `admin`. This grants privileged access without approval; do not expose this setup to untrusted users.
 - Prefer **`flightphp/session`** (already wired) over raw `$_SESSION`.
 - When you add login: regenerate session id after privilege change; use HTTPS in production; set cookie flags appropriately for your deploy.
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).

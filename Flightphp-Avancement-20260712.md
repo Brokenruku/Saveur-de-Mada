@@ -62,7 +62,7 @@
 ## Étape 3 : Premier « Hello » avec Flight
 
 - [x] FlightPHP installé
-- [ ] Une première route répond dans le navigateur
+- [x] Une première route répond dans le navigateur
 - [ ] Choix de départ : minimal / squelette (barrer la mention inutile)
 - [ ] Le rôle de chaque dossier ou fichier principal est compris
 
@@ -75,14 +75,21 @@
 ## Étape 4 : Cahier des charges et note de recherche
 
 - [ ] Cahier des charges lu par les deux membres
-- [ ] Rôles et droits de chaque rôle définis (tableau ci-dessous)
+- [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
 - [ ] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Inscription et connexion | Oui | — | — | — |
+| Choisir un rôle lors de l'inscription | Oui | — | — | — |
+| Accéder à son espace et gérer son profil | Non | Oui | Oui | Oui |
+| Consulter et gérer les clients et commandes | Non | Oui | Oui | Non |
+| Consulter les produits et catégories | Non | Oui | Oui | Non |
+| Gérer les produits et catégories | Non | Non | Oui | Non |
+| Consulter le tableau de bord | Non | Non | Oui | Non |
+| Gérer les comptes et rôles | Non | Non | Non | Oui |
 
 **Pistes de recherche traitées :**
 

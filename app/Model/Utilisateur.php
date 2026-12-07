@@ -6,11 +6,14 @@ namespace App\Model;
 
 use flight\ActiveRecord;
 use flight\database\SimplePdo;
+use InvalidArgumentException;
 use PDO;
 use RuntimeException;
 
 final class Utilisateur extends ActiveRecord
 {
+    public const ROLES_COMPTE = ['user', 'manager', 'admin'];
+
     private SimplePdo $db;
 
     public function __construct(SimplePdo $db)
@@ -19,17 +22,35 @@ final class Utilisateur extends ActiveRecord
         $this->db = $db;
     }
 
-    public function creer(string $nom, string $email, string $motDePasseHash): bool
+    public function creer(string $nom, string $email, string $motDePasseHash, string $codeRole): bool
     {
-        $role = $this->db->runQuery("SELECT id FROM roles WHERE code = 'user'")->fetchColumn();
+        if (!in_array($codeRole, self::ROLES_COMPTE, true)) {
+            throw new InvalidArgumentException('Le rôle choisi est invalide.');
+        }
+        $role = $this->db->runQuery('SELECT id FROM roles WHERE code = ?', [$codeRole])->fetchColumn();
         if ($role === false) {
-            throw new RuntimeException('Le rôle utilisateur est absent de la base.');
+            throw new RuntimeException('Le rôle choisi est absent de la base.');
         }
 
         $resultat = $this->db->runQuery(
             'INSERT INTO utilisateurs (id_role, nom, email, mot_de_passe_hash)
              VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING',
             [(int) $role, $nom, $email, $motDePasseHash]
+        );
+        return $resultat->rowCount() === 1;
+    }
+
+    public function attribuerRole(string $email, string $codeRole): bool
+    {
+        $role = $this->db->runQuery('SELECT id FROM roles WHERE code = ?', [$codeRole])->fetchColumn();
+        if ($role === false) {
+            throw new RuntimeException('Le rôle demandé est absent de la base.');
+        }
+
+        $resultat = $this->db->runQuery(
+            'UPDATE utilisateurs SET id_role = ?, modifie_le = CURRENT_TIMESTAMP
+             WHERE email = ? AND est_actif = 1 AND supprime_le IS NULL',
+            [(int) $role, $email]
         );
         return $resultat->rowCount() === 1;
     }

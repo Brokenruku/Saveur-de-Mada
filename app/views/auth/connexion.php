@@ -4,6 +4,7 @@
 /** @var string $email */
 /** @var string $erreur */
 /** @var bool $inscription */
+/** @var bool $visiteur */
 $titre = 'Connexion';
 require __DIR__ . '/entete.php';
 ?>
@@ -17,4 +18,5 @@ require __DIR__ . '/entete.php';
     <button type="submit">Se connecter</button>
 </form>
 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>inscription">Créer un compte</a></p>
+<?php if ($visiteur): ?><p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Continuer en tant que visiteur</a></p><?php endif; ?>
 <?php require __DIR__ . '/pied.php'; ?>

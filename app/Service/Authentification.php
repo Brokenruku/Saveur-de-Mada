@@ -39,10 +39,10 @@ final class Authentification
             && hash_equals($attendu, $jeton);
     }
 
-    public function inscrire(string $nom, string $email, string $motDePasse): bool
+    public function inscrire(string $nom, string $email, string $motDePasse, string $role): bool
     {
         $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
-        if (!$this->utilisateurs->creer($nom, $email, $hash)) {
+        if (!$this->utilisateurs->creer($nom, $email, $hash, $role)) {
             return false;
         }
         $this->session->set('inscription_reussie', true);
