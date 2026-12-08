@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Utilisateur;
+use App\Model\Produit;
 use App\Service\Authentification;
 use App\Service\Autorisation;
 use App\Utils\Config;
@@ -16,18 +17,23 @@ final class AuthentificationController
     private Authentification $auth;
     private Autorisation $autorisation;
     private Config $config;
+    private Produit $produits;
 
-    public function __construct(Engine $app, Authentification $auth, Autorisation $autorisation, Config $config)
+    public function __construct(Engine $app, Authentification $auth, Autorisation $autorisation, Config $config, Produit $produits)
     {
         $this->app = $app;
         $this->auth = $auth;
         $this->autorisation = $autorisation;
         $this->config = $config;
+        $this->produits = $produits;
     }
 
     public function accueil(): void
     {
-        $this->app->render('auth/accueil', ['utilisateur' => $this->auth->utilisateur()]);
+        $this->app->render('auth/accueil', [
+            'utilisateur' => $this->auth->utilisateur(),
+            'produits' => $this->produits->lister(),
+        ]);
     }
 
     public function formulaireInscription(): void
@@ -121,7 +127,6 @@ final class AuthentificationController
         $this->app->render('auth/espace', [
             'utilisateur' => $utilisateur,
             'csrf' => $this->auth->jetonCsrf(),
-            'peut_consulter_clients' => $this->autorisation->permet($utilisateur['role'], 'clients.consulter'),
         ]);
     }
 

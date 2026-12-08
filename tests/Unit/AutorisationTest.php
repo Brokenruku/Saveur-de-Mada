@@ -31,7 +31,12 @@ final class AutorisationTest extends TestCase
             'administrateur comptes' => ['admin', 'comptes.gerer', true],
             'visiteur accueil' => ['visiteur', 'accueil.consulter', true],
             'visiteur espace' => ['visiteur', 'espace.acceder', false],
-            'visiteur produits' => ['visiteur', 'produits.consulter', false],
+            'visiteur produits' => ['visiteur', 'produits.consulter', true],
+            'utilisateur lecture clients' => ['user', 'clients.consulter', false],
+            'gestionnaire lecture clients' => ['manager', 'clients.consulter', true],
+            'administrateur lecture clients' => ['admin', 'clients.consulter', true],
+            'administrateur lecture produits' => ['admin', 'produits.consulter', true],
+            'administrateur lecture commandes' => ['admin', 'commandes.consulter', true],
             'role inconnu' => ['superadmin', 'comptes.gerer', false],
             'action inconnue' => ['admin', 'action.inconnue', false],
         ];

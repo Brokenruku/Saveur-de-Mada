@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ClientController;
+use App\Middleware\NavigationMiddleware;
 use App\Model\Client;
 use App\Model\TentativeConnexion;
 use App\Model\Utilisateur;
@@ -63,6 +64,7 @@ final class ClientConsultationTest extends TestCase
         self::assertNull($this->clients->trouverActif(999));
 
         $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', false);
         $html = $view->fetch('clients/detail', ['base_url' => '/', 'client' => $client]);
         self::assertStringContainsString('&lt;script&gt;alerte&lt;/script&gt;', $html);
         self::assertStringNotContainsString('<script>alerte</script>', $html);
@@ -71,6 +73,7 @@ final class ClientConsultationTest extends TestCase
     public function testAuthenticationAndClientPagesUseSharedLayout(): void
     {
         $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', false);
         $connexion = $view->fetch('auth/connexion', [
             'base_url' => '/boutique/', 'csrf' => 'jeton', 'email' => '',
             'erreur' => '', 'inscription' => false, 'visiteur' => true,
@@ -86,7 +89,7 @@ final class ClientConsultationTest extends TestCase
     }
 
     /** @dataProvider rolesAutorises */
-    public function testBothRoutesAllowUserAndManager(int $roleId): void
+    public function testBothRoutesAllowManagerAndAdmin(int $roleId): void
     {
         $this->connecter($roleId);
         $this->db->exec("INSERT INTO clients (id, nom) VALUES (10, 'Client test')");
@@ -109,12 +112,12 @@ final class ClientConsultationTest extends TestCase
     /** @return array<string,array{int}> */
     public static function rolesAutorises(): array
     {
-        return ['utilisateur' => [1], 'gestionnaire' => [2]];
+        return ['gestionnaire' => [2], 'administrateur' => [3]];
     }
 
-    public function testAdminIsDeniedBothRoutes(): void
+    public function testUserIsDeniedBothRoutes(): void
     {
-        $this->connecter(3);
+        $this->connecter(1);
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
             ->addMethods(['render', 'halt'])->getMock();
         $app->expects(self::never())->method('render');
@@ -144,7 +147,7 @@ final class ClientConsultationTest extends TestCase
 
     public function testMissingDeletedAndOutOfRangeIdsReturn404(): void
     {
-        $this->connecter(1);
+        $this->connecter(2);
         $this->db->exec("INSERT INTO clients (id, nom, supprime_le) VALUES (1, 'Supprime', '2026-01-01')");
         $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
             ->onlyMethods(['status'])->getMock();
@@ -166,5 +169,32 @@ final class ClientConsultationTest extends TestCase
             [$roleId, 'Test', 'test@example.test', 'hash']
         );
         $this->session->set('utilisateur_id', 1);
+    }
+
+    /** @dataProvider rolesNavigation */
+    public function testNavigationShowsClientsOnlyToAuthorizedRoles(int $roleId, bool $visible): void
+    {
+        if ($roleId !== 0) {
+            $this->connecter($roleId);
+        }
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['view'])->getMock();
+        $app->method('view')->willReturn($view);
+        (new NavigationMiddleware($app, $this->auth, new Autorisation()))->before([]);
+        $html = $view->fetch('clients/liste', ['base_url' => '/boutique/', 'clients' => []]);
+        self::assertStringContainsString('href="/boutique/produits"', $html);
+        if ($visible) {
+            self::assertStringContainsString('href="/boutique/clients"', $html);
+        } else {
+            self::assertStringNotContainsString('href="/boutique/clients"', $html);
+        }
+    }
+
+    /** @return array<string,array{int,bool}> */
+    public static function rolesNavigation(): array
+    {
+        return ['visiteur' => [0, false], 'utilisateur' => [1, false],
+            'gestionnaire' => [2, true], 'administrateur' => [3, true]];
     }
 }

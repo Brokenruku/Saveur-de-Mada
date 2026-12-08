@@ -70,6 +70,11 @@ final class DatabaseFactory
                 throw new InvalidArgumentException('database.file_path is required for sqlite');
             }
 
+            if ($path !== ':memory:' && strpos($path, 'file:') !== 0
+                && !preg_match('~^(?:[A-Za-z]:[\\\\/]|[\\\\/])~', $path)) {
+                $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . $path;
+            }
+
             $dir = dirname($path);
             if (!is_dir($dir)) {
                 mkdir($dir, 0775, true);
