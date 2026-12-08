@@ -27,5 +27,12 @@ final class NavigationMiddleware
         $utilisateur = $this->auth->utilisateur();
         $role = $utilisateur['role'] ?? 'visiteur';
         $this->app->view()->set('peut_consulter_clients', $this->autorisation->permet($role, 'clients.consulter'));
+        $estConnecte = $utilisateur !== null;
+
+        $this->app->view()->set('est_connecte', $estConnecte);
+        $this->app->view()->set(
+            'csrf_deconnexion',
+            $estConnecte ? $this->auth->jetonCsrf() : ''
+        );
     }
 }
