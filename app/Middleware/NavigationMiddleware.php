@@ -27,6 +27,7 @@ final class NavigationMiddleware
         $utilisateur = $this->auth->utilisateur();
         $role = $utilisateur['role'] ?? 'visiteur';
         $this->app->view()->set('peut_consulter_clients', $this->autorisation->permet($role, 'clients.consulter'));
+        $this->app->view()->set('peut_consulter_commandes', $this->autorisation->permet($role, 'commandes.consulter'));
         $estConnecte = $utilisateur !== null;
 
         $this->app->view()->set('est_connecte', $estConnecte);

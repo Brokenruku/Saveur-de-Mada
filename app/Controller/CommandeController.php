@@ -1,0 +1,246 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Model\Client;
+use App\Model\Commande;
+use App\Service\Authentification;
+use App\Service\Autorisation;
+use App\Utils\Config;
+use flight\Engine;
+
+final class CommandeController
+{
+    private const LIGNES_FORMULAIRE = 5;
+    private const QUANTITE_MAX = 1000;
+
+    private Engine $app;
+    private Commande $commandes;
+    private Client $clients;
+    private Authentification $auth;
+    private Autorisation $autorisation;
+    private Config $config;
+
+    public function __construct(
+        Engine $app,
+        Commande $commandes,
+        Client $clients,
+        Authentification $auth,
+        Autorisation $autorisation,
+        Config $config
+    ) {
+        $this->app = $app;
+        $this->commandes = $commandes;
+        $this->clients = $clients;
+        $this->auth = $auth;
+        $this->autorisation = $autorisation;
+        $this->config = $config;
+    }
+
+    public function liste(): void
+    {
+        if ($this->utilisateurAutorise('commandes.consulter') === null) {
+            return;
+        }
+
+        $this->app->render('commandes/liste', [
+            'commandes' => $this->commandes->lister(),
+            'peut_gerer' => $this->peutGererSansReponse(),
+        ]);
+    }
+
+    /** @param string|int $id */
+    public function detail($id): void
+    {
+        if ($this->utilisateurAutorise('commandes.consulter') === null) {
+            return;
+        }
+
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $commande = $identifiant === false ? null : $this->commandes->trouverActive((int) $identifiant);
+        if ($commande === null) {
+            $this->app->response()->status(404);
+            $this->app->render('commandes/introuvable');
+            return;
+        }
+
+        $this->app->render('commandes/detail', [
+            'commande' => $commande,
+            'lignes' => $this->commandes->lignes($commande['id']),
+        ]);
+    }
+
+    public function formulaireCreation(): void
+    {
+        if ($this->utilisateurAutorise('commandes.gerer') === null) {
+            return;
+        }
+
+        $this->afficherFormulaire('', '', '', $this->lignesVides());
+    }
+
+    public function creer(): void
+    {
+        $utilisateur = $this->utilisateurAutorise('commandes.gerer');
+        if ($utilisateur === null || !$this->csrfValide()) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $client = $this->texte($data->__get('id_client'));
+        $notes = $this->texte($data->__get('notes'));
+        $saisies = $this->saisies($data->__get('produit'), $data->__get('quantite'));
+
+        $erreur = '';
+        $lignes = [];
+        $idClient = filter_var($client, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idClient === false) {
+            $erreur = 'Choisis un client.';
+        } elseif (strlen($notes) > 1000) {
+            $erreur = 'Les notes sont limitées à 1000 caractères.';
+        } else {
+            $lignes = $this->lignesValides($saisies);
+            if ($lignes === null || $lignes === []) {
+                $erreur = 'Ajoute au moins un produit avec une quantité de 1 à ' . self::QUANTITE_MAX . '.';
+            }
+        }
+
+        $idCommande = null;
+        if ($erreur === '' && $idClient !== false && is_array($lignes)) {
+            $idCommande = $this->commandes->creer(
+                (int) $idClient,
+                $utilisateur['id'],
+                $notes === '' ? null : $notes,
+                $lignes
+            );
+            if ($idCommande === null) {
+                $erreur = 'Le client ou un produit choisi n’est plus disponible.';
+            }
+        }
+
+        if ($idCommande === null) {
+            $this->app->response()->status(422);
+            $this->afficherFormulaire($erreur, $client, $notes, $saisies);
+            return;
+        }
+
+        $this->rediriger('commandes/' . $idCommande);
+    }
+
+    /**
+     * @param list<array{produit:string,quantite:string}> $saisies
+     * @return list<array{id_produit:int,quantite:int}>|null
+     */
+    private function lignesValides(array $saisies): ?array
+    {
+        $parProduit = [];
+        foreach ($saisies as $saisie) {
+            if ($saisie['produit'] === '' && $saisie['quantite'] === '') {
+                continue;
+            }
+            $produit = filter_var($saisie['produit'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $quantite = filter_var($saisie['quantite'], FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1, 'max_range' => self::QUANTITE_MAX],
+            ]);
+            if ($produit === false || $quantite === false) {
+                return null;
+            }
+            $parProduit[$produit] = ($parProduit[$produit] ?? 0) + $quantite;
+        }
+
+        $lignes = [];
+        foreach ($parProduit as $produit => $quantite) {
+            if ($quantite > self::QUANTITE_MAX) {
+                return null;
+            }
+            $lignes[] = ['id_produit' => $produit, 'quantite' => $quantite];
+        }
+        return $lignes;
+    }
+
+    /**
+     * @param mixed $produits
+     * @param mixed $quantites
+     * @return list<array{produit:string,quantite:string}>
+     */
+    private function saisies($produits, $quantites): array
+    {
+        $produits = is_array($produits) ? array_values($produits) : [];
+        $quantites = is_array($quantites) ? array_values($quantites) : [];
+
+        $saisies = [];
+        for ($i = 0; $i < self::LIGNES_FORMULAIRE; $i++) {
+            $saisies[] = [
+                'produit' => $this->texte($produits[$i] ?? ''),
+                'quantite' => $this->texte($quantites[$i] ?? ''),
+            ];
+        }
+        return $saisies;
+    }
+
+    /** @return list<array{produit:string,quantite:string}> */
+    private function lignesVides(): array
+    {
+        return array_fill(0, self::LIGNES_FORMULAIRE, ['produit' => '', 'quantite' => '']);
+    }
+
+    /** @param list<array{produit:string,quantite:string}> $lignes */
+    private function afficherFormulaire(string $erreur, string $client, string $notes, array $lignes): void
+    {
+        $this->app->render('commandes/nouveau', [
+            'erreur' => $erreur,
+            'id_client' => $client,
+            'notes' => $notes,
+            'lignes' => $lignes,
+            'clients' => $this->clients->lister(),
+            'produits' => $this->commandes->produitsCommandables(),
+            'csrf' => $this->auth->jetonCsrf(),
+        ]);
+    }
+
+    /** @return array{id:int,nom:string,email:string,role:string}|null */
+    private function utilisateurAutorise(string $droit): ?array
+    {
+        $utilisateur = $this->auth->utilisateur();
+        if ($utilisateur === null) {
+            $this->rediriger('connexion');
+            return null;
+        }
+        if (!$this->autorisation->permet($utilisateur['role'], $droit)) {
+            $this->app->halt(403, 'Accès interdit.');
+            return null;
+        }
+        return $utilisateur;
+    }
+
+    private function peutGererSansReponse(): bool
+    {
+        $utilisateur = $this->auth->utilisateur();
+        return $utilisateur !== null && $this->autorisation->permet($utilisateur['role'], 'commandes.gerer');
+    }
+
+    private function csrfValide(): bool
+    {
+        if (!$this->auth->verifierCsrf($this->app->request()->data->__get('csrf'))) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return false;
+        }
+        return true;
+    }
+
+    /** @param mixed $valeur */
+    private function texte($valeur): string
+    {
+        return is_string($valeur) ? trim($valeur) : '';
+    }
+
+    private function rediriger(string $chemin): void
+    {
+        $response = $this->app->response();
+        $response->status(303);
+        $response->header('Location', $this->config->baseUrl() . $chemin);
+        $response->send();
+    }
+}

@@ -145,9 +145,9 @@ final class ProduitConsultationTest extends TestCase
                 return $data['utilisateur'] === null && count($data['produits']) === 19;
             })],
             ['produits/liste', self::callback(static function (array $data): bool {
-                return count($data['produits']) === 10
+                return count($data['produits']) === 5
                     && $data['page'] === 1
-                    && $data['total_pages'] === 2
+                    && $data['total_pages'] === 4
                     && $data['recherche'] === '';
             })]
         );

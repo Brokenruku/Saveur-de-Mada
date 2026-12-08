@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Model;
+
+use flight\ActiveRecord;
+use flight\database\SimplePdo;
+use PDO;
+
+final class Commande extends ActiveRecord
+{
+    private SimplePdo $db;
+
+    public function __construct(SimplePdo $db)
+    {
+        parent::__construct($db, 'commandes');
+        $this->db = $db;
+    }
+
+    /**
+     * Crée la commande et ses lignes dans une transaction.
+     * Le nom, l'unité et le prix du produit sont copiés dans chaque ligne.
+     *
+     * @param list<array{id_produit:int,quantite:int}> $lignes
+     * @return int|null Identifiant de la commande, ou null si le client ou un produit est invalide
+     */
+    public function creer(int $idClient, int $creePar, ?string $notes, array $lignes): ?int
+    {
+        if ($lignes === []) {
+            return null;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $client = $this->db->runQuery(
+                'SELECT 1 FROM clients WHERE id = ? AND supprime_le IS NULL',
+                [$idClient]
+            )->fetchColumn();
+            $copies = [];
+            foreach ($lignes as $ligne) {
+                $produit = $this->db->runQuery(
+                    'SELECT p.id, p.nom, p.libelle_unite, p.prix_ariary
+                     FROM produits p JOIN categories c ON c.id = p.id_categorie
+                     WHERE p.id = ? AND p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL',
+                    [$ligne['id_produit']]
+                )->fetch(PDO::FETCH_ASSOC);
+                if (!is_array($produit)) {
+                    $copies = [];
+                    break;
+                }
+                $copies[] = [$produit, $ligne['quantite']];
+            }
+
+            if ($client === false || $copies === []) {
+                $this->db->rollBack();
+                return null;
+            }
+
+            $reference = 'CMD-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+            $this->db->runQuery(
+                'INSERT INTO commandes (reference, id_client, cree_par, notes) VALUES (?, ?, ?, ?)',
+                [$reference, $idClient, $creePar, $notes]
+            );
+            $idCommande = (int) $this->db->lastInsertId();
+
+            foreach ($copies as [$produit, $quantite]) {
+                $this->db->runQuery(
+                    'INSERT INTO lignes_commande
+                        (id_commande, id_produit, nom_produit, libelle_unite, quantite, prix_unitaire_ariary)
+                     VALUES (?, ?, ?, ?, ?, ?)',
+                    [
+                        $idCommande,
+                        (int) $produit['id'],
+                        (string) $produit['nom'],
+                        (string) $produit['libelle_unite'],
+                        $quantite,
+                        (int) $produit['prix_ariary'],
+                    ]
+                );
+            }
+
+            $this->db->commit();
+            return $idCommande;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** @return list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}> */
+    public function lister(): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT c.id, c.reference, c.statut, c.commande_le, cl.nom AS client,
+                    COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS total
+             FROM commandes c
+             JOIN clients cl ON cl.id = c.id_client
+             LEFT JOIN lignes_commande l ON l.id_commande = c.id
+             WHERE c.supprime_le IS NULL
+             GROUP BY c.id
+             ORDER BY c.commande_le DESC, c.id DESC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $commandes = [];
+        foreach ($lignes as $ligne) {
+            $commandes[] = [
+                'id' => (int) $ligne['id'],
+                'reference' => (string) $ligne['reference'],
+                'statut' => (string) $ligne['statut'],
+                'commande_le' => (string) $ligne['commande_le'],
+                'client' => (string) $ligne['client'],
+                'total' => (int) $ligne['total'],
+            ];
+        }
+        return $commandes;
+    }
+
+    /** @return array{id:int,reference:string,statut:string,commande_le:string,notes:?string,id_client:int,client:string,createur:string,total:int}|null */
+    public function trouverActive(int $id): ?array
+    {
+        $ligne = $this->db->runQuery(
+            'SELECT c.id, c.reference, c.statut, c.commande_le, c.notes, c.id_client,
+                    cl.nom AS client, u.nom AS createur,
+                    COALESCE((SELECT SUM(quantite * prix_unitaire_ariary)
+                              FROM lignes_commande WHERE id_commande = c.id), 0) AS total
+             FROM commandes c
+             JOIN clients cl ON cl.id = c.id_client
+             JOIN utilisateurs u ON u.id = c.cree_par
+             WHERE c.id = ? AND c.supprime_le IS NULL',
+            [$id]
+        )->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($ligne)) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $ligne['id'],
+            'reference' => (string) $ligne['reference'],
+            'statut' => (string) $ligne['statut'],
+            'commande_le' => (string) $ligne['commande_le'],
+            'notes' => $ligne['notes'] === null ? null : (string) $ligne['notes'],
+            'id_client' => (int) $ligne['id_client'],
+            'client' => (string) $ligne['client'],
+            'createur' => (string) $ligne['createur'],
+            'total' => (int) $ligne['total'],
+        ];
+    }
+
+    /** @return list<array{nom_produit:string,libelle_unite:string,quantite:int,prix_unitaire_ariary:int,sous_total:int}> */
+    public function lignes(int $idCommande): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT nom_produit, libelle_unite, quantite, prix_unitaire_ariary
+             FROM lignes_commande WHERE id_commande = ? ORDER BY id',
+            [$idCommande]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            $quantite = (int) $ligne['quantite'];
+            $prix = (int) $ligne['prix_unitaire_ariary'];
+            $resultat[] = [
+                'nom_produit' => (string) $ligne['nom_produit'],
+                'libelle_unite' => (string) $ligne['libelle_unite'],
+                'quantite' => $quantite,
+                'prix_unitaire_ariary' => $prix,
+                'sous_total' => $quantite * $prix,
+            ];
+        }
+        return $resultat;
+    }
+
+    /** @return list<array{id:int,nom:string,libelle_unite:string,prix_ariary:int}> */
+    public function produitsCommandables(): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT p.id, p.nom, p.libelle_unite, p.prix_ariary
+             FROM produits p JOIN categories c ON c.id = p.id_categorie
+             WHERE p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL
+             ORDER BY p.nom, p.id'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $produits = [];
+        foreach ($lignes as $ligne) {
+            $produits[] = [
+                'id' => (int) $ligne['id'],
+                'nom' => (string) $ligne['nom'],
+                'libelle_unite' => (string) $ligne['libelle_unite'],
+                'prix_ariary' => (int) $ligne['prix_ariary'],
+            ];
+        }
+        return $produits;
+    }
+}

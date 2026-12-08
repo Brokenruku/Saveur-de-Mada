@@ -10,6 +10,7 @@
 
 use App\Controller\AuthentificationController;
 use App\Controller\ClientController;
+use App\Controller\CommandeController;
 use App\Controller\ProduitController;
 use App\Middleware\NavigationMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -29,6 +30,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/clients/nouveau', [ClientController::class, 'formulaireCreation']);
         $router->post('/clients', [ClientController::class, 'creer']);
         $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);
+        $router->get('/commandes', [CommandeController::class, 'liste']);
+        $router->get('/commandes/nouvelle', [CommandeController::class, 'formulaireCreation']);
+        $router->post('/commandes', [CommandeController::class, 'creer']);
+        $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
         $router->get('/produits', [ProduitController::class, 'liste']);
         $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'formulaireModification']);
         $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
