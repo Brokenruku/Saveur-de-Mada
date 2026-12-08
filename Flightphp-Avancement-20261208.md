@@ -28,7 +28,7 @@
 - [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
 - [ ] Le `README` permet de lancer le projet
 
-**Points du niveau 1 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 1 encore fragiles à corriger avant de continuer :** README supprimé, à refaire. Le rôle (admin compris) est choisi librement à l'inscription.
 
 ---
 
@@ -36,14 +36,14 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
-| 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
-| 5 | Suppression logique et suppression définitive | À faire | … |
+| 1 | Produits et catégories | En cours | … |
+| 2 | Commandes et lignes de commande | En cours | … |
+| 3 | Tri, recherche et filtres | En cours | … |
+| 4 | Formulaires complets | En cours | … |
+| 5 | Suppression logique et suppression définitive | En cours | … |
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
+| 8 | Navigation et retours à l'utilisateur | En cours | … |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
@@ -53,15 +53,15 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 07/12/2026 | ETU 1 |
+| Liste des produits avec leur catégorie | [x] | 08/12/2026 | les deux |
 | Détail d'un produit | [ ] | … | … |
 | Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
 | Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-…
+Un produit appartient à une catégorie. Prix et stock sont des entiers positifs ou nuls. Une image par produit (colonne `image`). L'accueil affiche le catalogue, ouvert aux visiteurs.
 
 ---
 
@@ -69,22 +69,24 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 07/12/2026 | ETU 2 |
+| Création d'une commande avec plusieurs lignes | [x] | 08/12/2026 | ETU 2 |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 08/12/2026 | ETU 1 |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 08/12/2026 | ETU 1 |
 | Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 08/12/2026 | ETU 1 |
 | Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
 | Annulation d'une commande par le gestionnaire | [ ] | … | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+Le total est la somme de quantité × prix unitaire de chaque ligne, recalculée à l'affichage.
+Le prix est copié dans la ligne au moment de la commande.
+ un changement de prix du produit ne modifie pas les anciennes commandes.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
-…
+Pas encore fait : la règle « ses propres commandes » n'existe pas. 
 
 ---
 
@@ -93,7 +95,7 @@
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
+| Recherche textuelle avec délai de déclenchement | [ ] | 08/12/2026 | ETU 2 (recherche des produits faite, sans délai) |
 | Filtres (statut, date, catégorie) | [ ] | … | … |
 | Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
 | Message clair quand aucun résultat ne correspond | [ ] | … | … |
@@ -109,28 +111,29 @@
 ## Étape 4 : Formulaires complets
 
 - [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
+- [x] Saisie conservée après une erreur
 - [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Validation côté serveur au moins aussi stricte que côté client
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Client | Nom obligatoire, e-mail valide s'il est rempli | Vérifie le nom et l'adresse e-mail. |
+| Commande | Client choisi, au moins un produit, quantité de 1 à 1000, notes ≤ 1000 caractères | Messages en haut du formulaire |
 
 ---
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
+- [x] Champ `deleted_at` présent sur les entités concernées (nommé `supprime_le`)
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne (clients)
+- [x] Les listes et les recherches ignorent les lignes supprimées
 - [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
 
-…
+Blocage (`ON DELETE RESTRICT`) : on ne peut pas effacer un client ou un produit lié à une commande. La suppression logique garde l'historique.
 
 ---
 
@@ -172,7 +175,7 @@
 - [ ] Retour arrière et rafraîchissement sans perte de contexte
 - [ ] Message de succès et d'erreur après chaque action
 - [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
+- [x] État « liste vide » avec consigne
 - [ ] Aucune trace technique affichée à l'utilisateur
 - [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
@@ -213,7 +216,7 @@
 - [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit : https://github.com/Brokenruku/Saveur-de-Mada/commit/086b0dacadbf0ab04e892f2a4a712bf99d5f9b07**
 
 ---
 
@@ -223,15 +226,17 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1 | Copilot | Insérer les images des produits, un produit par image | Contrôle en base et test PHPUnit | Prix provisoires |
+| 2 | Copilot | Créer la gestion des commandes (lignes, total) | Tests PHPUnit et PHPStan | Aucune |
+| 8 | Copilot | Fusionner accueil et produits, lien « Mon espace » | Tests PHPUnit | Aucune |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Erreur « no such table: roles » : le chemin SQLite dépendait du dossier de lancement. Repérée en lançant l'application ; corrigée en partant de la racine du projet.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+Une transaction : la commande et ses lignes sont enregistrées ensemble, ou pas du tout.
 
 ---
 
@@ -241,7 +246,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 08/12/2026 | … | Catalogue public, images, clients (gestion, recherche, pagination), commandes, accueil fusionné | Statuts et annulation des commandes, droits sur ses commandes, produits (détail, création, modification), tri et filtres, tableau de bord, profil, design | Statuts de la base différents du sujet |
 
 ---
 
@@ -249,17 +254,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Catalogue produits, commandes et lignes, droits et navigation, accueil |
+| Membre 2 (ETU 2) | Images des produits, gestion des clients, recherche et pagination, bouton de déconnexion |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Clients complets, catalogue avec recherche et pagination, création de commandes avec total.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :**  migrations sans casser les données, travail à deux sur les mêmes fichiers.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Routes GET et POST, jeton CSRF, requêtes préparées, transactions.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Statuts de commande (draft, validated…) et rôle choisi librement à l'inscription.
