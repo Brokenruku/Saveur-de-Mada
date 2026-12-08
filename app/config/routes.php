@@ -26,7 +26,12 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/deconnexion', [AuthentificationController::class, 'deconnexion']);
         $router->get('/espace', [AuthentificationController::class, 'espace']);
         $router->get('/clients', [ClientController::class, 'liste']);
+        $router->get('/clients/nouveau', [ClientController::class, 'formulaireCreation']);
+        $router->post('/clients', [ClientController::class, 'creer']);
         $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);
         $router->get('/produits', [ProduitController::class, 'liste']);
+        $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'formulaireModification']);
+        $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
+        $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer']);
     }
 }, [SecurityHeadersMiddleware::class, NavigationMiddleware::class]);

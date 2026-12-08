@@ -18,6 +18,20 @@ final class Client extends ActiveRecord
         $this->db = $db;
     }
 
+    public function creer(
+        string $nom,
+        ?string $email,
+        ?string $telephone,
+        ?string $adresse,
+        ?string $notes
+    ): void {
+        $this->db->runQuery(
+            'INSERT INTO clients (nom, email, telephone, adresse, notes)
+             VALUES (?, ?, ?, ?, ?)',
+            [$nom, $email, $telephone, $adresse, $notes]
+        );
+    }
+
     /** @return list<array{id:int,nom:string,email:?string,telephone:?string}> */
     public function lister(): array
     {
@@ -56,5 +70,34 @@ final class Client extends ActiveRecord
             'adresse' => $ligne['adresse'] === null ? null : (string) $ligne['adresse'],
             'notes' => $ligne['notes'] === null ? null : (string) $ligne['notes'],
         ];
+    }
+
+    public function modifier(
+        int $id,
+        string $nom,
+        ?string $email,
+        ?string $telephone,
+        ?string $adresse,
+        ?string $notes
+    ): void {
+        $this->db->runQuery(
+            'UPDATE clients
+         SET nom = ?, email = ?, telephone = ?, adresse = ?, notes = ?,
+             modifie_le = CURRENT_TIMESTAMP
+         WHERE id = ? AND supprime_le IS NULL',
+            [$nom, $email, $telephone, $adresse, $notes, $id]
+        );
+    }
+
+    public function supprimer(int $id): bool
+    {
+        $resultat = $this->db->runQuery(
+            'UPDATE clients
+         SET supprime_le = CURRENT_TIMESTAMP, modifie_le = CURRENT_TIMESTAMP
+         WHERE id = ? AND supprime_le IS NULL',
+            [$id]
+        );
+
+        return $resultat->rowCount() === 1;
     }
 }

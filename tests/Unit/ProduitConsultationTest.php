@@ -69,6 +69,8 @@ final class ProduitConsultationTest extends TestCase
         self::assertCount(19, $produits);
         $view = new View(dirname(__DIR__, 2) . '/app/views');
         $view->set('peut_consulter_clients', false);
+        $view->set('est_connecte', false);
+        $view->set('csrf_deconnexion', '');
         $html = $view->fetch('produits/liste', ['base_url' => '/boutique/', 'produits' => $produits]);
         self::assertStringContainsString('/boutique/assets/images/poivre-noir-en-grains.png', $html);
         self::assertStringContainsString('/boutique/assets/images/clous-de-girofle.png', $html);
@@ -100,6 +102,8 @@ final class ProduitConsultationTest extends TestCase
         (new ProduitController($app, $this->produits))->liste();
         $view = new View(dirname(__DIR__, 2) . '/app/views');
         $view->set('peut_consulter_clients', false);
+        $view->set('est_connecte', false);
+        $view->set('csrf_deconnexion', '');
         $html = $view->fetch('auth/accueil', ['base_url' => '/', 'utilisateur' => null, 'produits' => $this->produits->lister()]);
         self::assertStringContainsString('Poivre blanc', $html);
         self::assertStringContainsString('/assets/images/poivre-blanc-en-grains.png', $html);

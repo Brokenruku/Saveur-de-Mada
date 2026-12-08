@@ -65,20 +65,97 @@ final class ClientConsultationTest extends TestCase
 
         $view = new View(dirname(__DIR__, 2) . '/app/views');
         $view->set('peut_consulter_clients', false);
+        $view->set('est_connecte', false);
+        $view->set('csrf_deconnexion', '');
+        $view->set('peut_gerer', false);
         $html = $view->fetch('clients/detail', ['base_url' => '/', 'client' => $client]);
         self::assertStringContainsString('&lt;script&gt;alerte&lt;/script&gt;', $html);
         self::assertStringNotContainsString('<script>alerte</script>', $html);
+    }
+
+    public function testCreatesClient(): void
+    {
+        $this->clients->creer('Nouveau client', 'client@example.test', '0340000000', 'Adresse', 'Notes');
+
+        $client = $this->clients->trouverActif(1);
+        self::assertNotNull($client);
+        self::assertSame('Nouveau client', $client['nom']);
+        self::assertSame('client@example.test', $client['email']);
+        self::assertSame('0340000000', $client['telephone']);
+        self::assertSame('Adresse', $client['adresse']);
+        self::assertSame('Notes', $client['notes']);
+    }
+
+    public function testManagerCanOpenClientCreationForm(): void
+    {
+        $this->connecter(2);
+
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['render'])->getMock();
+        $app->expects(self::once())->method('render')->with(
+            'clients/nouveau',
+            self::callback(static function (array $data): bool {
+                return $data['erreur'] === ''
+                    && $data['nom'] === ''
+                    && is_string($data['csrf']);
+            })
+        );
+
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller->formulaireCreation();
+    }
+
+    public function testClientCanBeUpdatedAndSoftDeleted(): void
+    {
+        $this->db->exec("INSERT INTO clients (id, nom) VALUES (10, 'Client initial')");
+
+        $this->clients->modifier(10, 'Client modifié', 'client@example.test', '0340000000', 'Adresse', 'Notes');
+        $client = $this->clients->trouverActif(10);
+
+        self::assertNotNull($client);
+        self::assertSame('Client modifié', $client['nom']);
+        self::assertSame('client@example.test', $client['email']);
+        self::assertSame('0340000000', $client['telephone']);
+        self::assertSame('Adresse', $client['adresse']);
+        self::assertSame('Notes', $client['notes']);
+        self::assertTrue($this->clients->supprimer(10));
+        self::assertNull($this->clients->trouverActif(10));
+        self::assertFalse($this->clients->supprimer(10));
+    }
+
+    public function testManagerCanOpenClientEditForm(): void
+    {
+        $this->connecter(2);
+        $this->db->exec("INSERT INTO clients (id, nom) VALUES (10, 'Client test')");
+
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['render'])->getMock();
+        $app->expects(self::once())->method('render')->with(
+            'clients/modifier',
+            self::callback(static function (array $data): bool {
+                return $data['client']['id'] === 10
+                    && $data['erreur'] === ''
+                    && is_string($data['csrf']);
+            })
+        );
+
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller->formulaireModification('10');
     }
 
     public function testAuthenticationAndClientPagesUseSharedLayout(): void
     {
         $view = new View(dirname(__DIR__, 2) . '/app/views');
         $view->set('peut_consulter_clients', false);
+        $view->set('est_connecte', false);
+        $view->set('csrf_deconnexion', '');
         $connexion = $view->fetch('auth/connexion', [
             'base_url' => '/boutique/', 'csrf' => 'jeton', 'email' => '',
             'erreur' => '', 'inscription' => false, 'visiteur' => true,
         ]);
-        $liste = $view->fetch('clients/liste', ['base_url' => '/boutique/', 'clients' => []]);
+        $liste = $view->fetch('clients/liste', [
+            'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
+        ]);
 
         self::assertStringContainsString('<title>Connexion — Saveur de Mada</title>', $connexion);
         self::assertStringContainsString('<title>Clients — Saveur de Mada</title>', $liste);
@@ -182,7 +259,9 @@ final class ClientConsultationTest extends TestCase
             ->addMethods(['view'])->getMock();
         $app->method('view')->willReturn($view);
         (new NavigationMiddleware($app, $this->auth, new Autorisation()))->before([]);
-        $html = $view->fetch('clients/liste', ['base_url' => '/boutique/', 'clients' => []]);
+        $html = $view->fetch('clients/liste', [
+            'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
+        ]);
         self::assertStringContainsString('href="/boutique/produits"', $html);
         if ($visible) {
             self::assertStringContainsString('href="/boutique/clients"', $html);
