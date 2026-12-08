@@ -5,18 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ProduitController;
-use App\Controller\AuthentificationController;
 use App\Model\Produit;
-use App\Model\TentativeConnexion;
-use App\Model\Utilisateur;
-use App\Service\Authentification;
-use App\Service\Autorisation;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Request;
-use flight\Session;
 use flight\template\View;
 use PHPUnit\Framework\TestCase;
 
@@ -24,8 +18,6 @@ final class ProduitConsultationTest extends TestCase
 {
     private SimplePdo $db;
     private Produit $produits;
-    private Session $session;
-    private Authentification $auth;
 
     protected function setUp(): void
     {
@@ -41,16 +33,6 @@ final class ProduitConsultationTest extends TestCase
         self::assertIsString($seed);
         $this->db->exec($seed);
         $this->produits = new Produit($this->db);
-        $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_produits_test_']);
-        $this->auth = new Authentification(new Utilisateur($this->db), new TentativeConnexion($this->db), $this->session);
-    }
-
-    protected function tearDown(): void
-    {
-        $id = $this->session->id();
-        if ($id !== null) {
-            $this->session->destroy($id);
-        }
     }
 
     public function testCatalogueShowsOneProductPerImageAndEscapesHtml(): void
@@ -131,34 +113,24 @@ final class ProduitConsultationTest extends TestCase
 
         self::assertStringContainsString('name="q"', $html);
         self::assertStringContainsString('value="poivre blanc"', $html);
-        self::assertStringContainsString('/boutique/produits?page=2&amp;q=poivre%20blanc', $html);
+        self::assertStringContainsString('/boutique/?page=2&amp;q=poivre%20blanc', $html);
     }
 
-    public function testVisitorCanSeeProductsOnHomeAndProductPage(): void
+    public function testVisitorSeesPaginatedCatalogueOnHome(): void
     {
         $request = new Request();
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
             ->addMethods(['render', 'request'])->getMock();
         $app->method('request')->willReturn($request);
-        $app->expects(self::exactly(2))->method('render')->withConsecutive(
-            ['auth/accueil', self::callback(static function (array $data): bool {
-                return $data['utilisateur'] === null && count($data['produits']) === 19;
-            })],
-            ['produits/liste', self::callback(static function (array $data): bool {
+        $app->expects(self::once())->method('render')->with(
+            'produits/liste',
+            self::callback(static function (array $data): bool {
                 return count($data['produits']) === 5
                     && $data['page'] === 1
                     && $data['total_pages'] === 4
                     && $data['recherche'] === '';
-            })]
+            })
         );
-        (new AuthentificationController($app, $this->auth, new Autorisation(), new Config([]), $this->produits))->accueil();
         (new ProduitController($app, $this->produits))->liste();
-        $view = new View(dirname(__DIR__, 2) . '/app/views');
-        $view->set('peut_consulter_clients', false);
-        $view->set('est_connecte', false);
-        $view->set('csrf_deconnexion', '');
-        $html = $view->fetch('auth/accueil', ['base_url' => '/', 'utilisateur' => null, 'produits' => $this->produits->lister()]);
-        self::assertStringContainsString('Poivre blanc', $html);
-        self::assertStringContainsString('/assets/images/poivre-blanc-en-grains.png', $html);
     }
 }

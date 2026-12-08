@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Utilisateur;
-use App\Model\Produit;
 use App\Service\Authentification;
 use App\Service\Autorisation;
 use App\Utils\Config;
@@ -17,23 +16,13 @@ final class AuthentificationController
     private Authentification $auth;
     private Autorisation $autorisation;
     private Config $config;
-    private Produit $produits;
 
-    public function __construct(Engine $app, Authentification $auth, Autorisation $autorisation, Config $config, Produit $produits)
+    public function __construct(Engine $app, Authentification $auth, Autorisation $autorisation, Config $config)
     {
         $this->app = $app;
         $this->auth = $auth;
         $this->autorisation = $autorisation;
         $this->config = $config;
-        $this->produits = $produits;
-    }
-
-    public function accueil(): void
-    {
-        $this->app->render('auth/accueil', [
-            'utilisateur' => $this->auth->utilisateur(),
-            'produits' => $this->produits->lister(),
-        ]);
     }
 
     public function formulaireInscription(): void

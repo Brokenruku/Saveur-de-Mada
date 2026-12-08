@@ -262,7 +262,7 @@ final class ClientConsultationTest extends TestCase
         $html = $view->fetch('clients/liste', [
             'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
         ]);
-        self::assertStringContainsString('href="/boutique/produits"', $html);
+        self::assertStringContainsString('href="/boutique/"', $html);
         if ($visible) {
             self::assertStringContainsString('href="/boutique/clients"', $html);
         } else {

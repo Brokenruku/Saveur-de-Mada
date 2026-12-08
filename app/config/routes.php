@@ -19,7 +19,7 @@ use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
     if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/', [AuthentificationController::class, 'accueil']);
+        $router->get('/', [ProduitController::class, 'liste']);
         $router->get('/inscription', [AuthentificationController::class, 'formulaireInscription']);
         $router->post('/inscription', [AuthentificationController::class, 'inscription']);
         $router->get('/connexion', [AuthentificationController::class, 'formulaireConnexion']);
@@ -34,7 +34,6 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/commandes/nouvelle', [CommandeController::class, 'formulaireCreation']);
         $router->post('/commandes', [CommandeController::class, 'creer']);
         $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
-        $router->get('/produits', [ProduitController::class, 'liste']);
         $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'formulaireModification']);
         $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
         $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer']);

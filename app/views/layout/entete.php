@@ -20,7 +20,10 @@
     <header>
         <nav>
             <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Accueil</a>
-            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>produits">Produits</a>
+            <?php if (!$est_connecte): ?>
+                <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>connexion">Connexion</a>
+                <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>inscription">Créer un compte</a>
+            <?php endif; ?>
             <?php if ($peut_consulter_clients): ?>
                 <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients">Clients</a>
             <?php endif; ?>
@@ -28,6 +31,7 @@
                 <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Commandes</a>
             <?php endif; ?>
             <?php if ($est_connecte): ?>
+                <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>espace">Mon espace</a>
                 <form method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>deconnexion">
                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf_deconnexion, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <button type="submit">Se déconnecter</button>
