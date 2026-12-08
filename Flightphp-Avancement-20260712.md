@@ -23,15 +23,15 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Organisation du binôme | À faire | … |
-| 2 | Environnement installé | À faire | … |
-| 3 | Premier « Hello » avec Flight | À faire | … |
-| 4 | Cahier des charges lu et note de recherche commencée | À faire | … |
-| 5 | Modèle de données et base SQLite | À faire | … |
+| 1 | Organisation du binôme | Terminé | ... |
+| 2 | Environnement installé | Terminé | ... |
+| 3 | Premier « Hello » avec Flight | Terminé | … |
+| 4 | Cahier des charges lu et note de recherche commencée | En cours | … |
+| 5 | Modèle de données et base SQLite | En cours | … |
 | 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | À faire | … |
+| 7 | Authentification et rôles | En cours | … |
 | 8 | Maquettes et retours visuels | À faire | … |
-| 9 | Jalon de fin de séance | À faire | … |
+| 9 | Jalon de fin de séance | En cours | … |
 
 ---
 
@@ -42,20 +42,20 @@
 - [x] `.gitignore` en place (au minimum `vendor/`)
 - [x] Règles de travail écrites (branches, messages de commit)
 
-**Répartition du travail pour cette étape :** …
+**Répartition du travail pour cette étape :** À préciser avec le binôme.
 
-**Difficultés rencontrées :** …
+**Difficultés rencontrées :** Pas de difficulté notée pour cette étape.
 
 ---
 
 ## Étape 2 : Environnement
 
-- [x] PHP installé (version : …)
-- [x] Composer installé (version : …)
+- [x] PHP installé (version : 8.2.12)
+- [x] Composer installé (version : 2.9.2)
 - [x] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
 - [x] Environnement identique ou comparable chez les deux membres
 
-**Difficultés rencontrées et solutions trouvées :** …
+**Difficultés rencontrées et solutions trouvées :** SQLite ne permet pas d'ajouter les contraintes avec `ALTER TABLE` ; elles sont donc définies dans la création des tables.
 
 ---
 
@@ -63,12 +63,14 @@
 
 - [x] FlightPHP installé
 - [x] Une première route répond dans le navigateur
-- [ ] Choix de départ : minimal / squelette (barrer la mention inutile)
+- [x] Choix de départ : ~~minimal~~ / squelette
 - [ ] Le rôle de chaque dossier ou fichier principal est compris
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
 
-…
+Le navigateur envoie une requête à l'application Flight.
+La route appelle le contrôleur correspondant.
+Le contrôleur utilise les services et modèles, puis renvoie une vue PHP.
 
 ---
 
@@ -76,7 +78,7 @@
 
 - [ ] Cahier des charges lu par les deux membres
 - [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
@@ -95,24 +97,25 @@
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| … | … | … |
+| Stockage des mots de passe | Le mot de passe n'est pas stocké en clair. On utilise password_hash et on le vérifie avec password_verify.  | [PHP : password_hash](https://www.php.net/manual/fr/function.password-hash.php) |
+| Authentification et autorisation | L'authentification permet de savoir qui est connecté. L'autorisation vérifie les actions permises pour son rôle/choix des pages a afficher des personnes | [Flight : sécurité](https://docs.flightphp.com/en/v3/learn/security) |
 
 ---
 
 ## Étape 5 : Modèle de données et base SQLite
 
-- [ ] Attributs, types, clés et contraintes définis pour chaque entité
+- [x] Attributs, types, clés et contraintes définis pour chaque entité
 - [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
 - [ ] Fichier `schema.sql` écrit
-- [ ] Fichier `seed.sql` avec des données de démonstration
-- [ ] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [x] Fichier `seed.sql` avec des données de démonstration
+- [x] Base SQLite créée à partir des scripts
+- [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
-…
+Rôles, utilisateurs, clients, catégories, produits, commandes et lignes de commande; les prix sont en ariary
 
-**Difficultés rencontrées :** …
+**Difficultés rencontrées :** La migration SQLite 
 
 ---
 
@@ -130,7 +133,7 @@
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-…
+La structure MVC est en place, mais la gestion des clients reste à développer et à tester.
 
 ---
 
@@ -138,26 +141,26 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
+| Inscription | [x] | 07/12/2026 | ETU 1 |
+| Connexion avec mot de passe haché | [x] | 07/12/2026 | ETU 1 |
+| Déconnexion | [x] | 07/12/2026 | ETU 1 |
 | Protection des pages selon le rôle | [ ] | … | … |
 | Contrôle des droits sur chaque route | [ ] | … | … |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+L'accès à l'espace sans connexion redirige vers la connexion ; Les droits sont définis. 
 
 ---
 
 ## Étape 8 : Maquettes et retours visuels
 
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
+- [x] Messages de succès et d'erreur présents
 - [ ] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** …
+**Décisions de design prises (couleurs, polices, composants) :** Pas de design pour l'instant ; les pages sont en PHP et HTML simples.
 
 ---
 
@@ -165,10 +168,10 @@
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
+- [x] Base SQLite créée par script
 - [ ] Liste des clients affichée depuis la base
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit : https://github.com/Brokenruku/Saveur-de-Mada/commit/4a637e6e70408135ef8cc1162af35c02143933a6**
 
 ---
 
@@ -178,7 +181,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 07/12/2026 | 2h | Base SQLite, inscription, connexion, déconnexion et rôles | Gestion des clients, puis produits et commandes. | sécurité des rôles à revoir  |
 
 ---
 
@@ -186,17 +189,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1 | Brokenruku (ETU 4064) : base de données et authentification |
+| Membre 2 | DahKoul (ETU 4078) : création, modification, suppression  |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Base SQLite initialisée, pages d'authentification et tests fonctionnels.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Organisation MVC, contraintes SQLite et protection des actions selon les rôles.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Routes Flight, formulaires, sessions, hachage des mots de passe et requêtes préparées.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Vérifier les droits de chaque rôle et le choix libre du rôle à l'inscription.

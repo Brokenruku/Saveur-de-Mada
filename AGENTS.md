@@ -2,6 +2,10 @@
 
 This root file contains the project instructions for AI coding tools.
 
+**Project scope:** this is a small school project. Keep solutions and responses
+concise, use tokens economically, and avoid unnecessary complexity or performance
+optimizations while meeting the requirements and preserving security and tests.
+
 **Security:** deliberate security rules live in **[SECURITY.md](SECURITY.md)**. Follow that file for auth, secrets, headers, XSS/CSRF, and reporting. Do not invent security policy in random comments.
 
 ---
@@ -36,7 +40,7 @@ public/index.php
 4. **No `$_ENV` / superglobals** outside bootstrap + `App\Utils\Env` / `Config::mergeEnv`. Controllers use `Config` and `$app->request()`.
 5. **Namespaces are `App\…`** — `App\Controller`, `App\Middleware`, `App\Model`, `App\Service`, `App\Utils`, `App\Command`.
 6. **Data path** — **ActiveRecord** for models; **SimplePdo** for connections, migrations and parameterized SQL.
-7. **Views** — native **PHP** under `app/views/`, rendered with `$app->render('name', $data)`. Escape dynamic HTML with `htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
+7. **Views** — native **PHP** under `app/views/`, rendered with `$app->render('name', $data)`. Each page includes the shared `layout/entete.php` and `layout/pied.php`. Escape dynamic HTML with `htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
 8. **Docs teach APIs; this repo teaches layout** — adapt one-file `Flight::` demos into this tree.
 9. **Security is explicit** — see SECURITY.md; do not weaken headers, leak secrets, or trust client input.
 

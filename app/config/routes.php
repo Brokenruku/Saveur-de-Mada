@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthentificationController;
+use App\Controller\ClientController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -22,5 +23,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/connexion', [AuthentificationController::class, 'connexion']);
         $router->post('/deconnexion', [AuthentificationController::class, 'deconnexion']);
         $router->get('/espace', [AuthentificationController::class, 'espace']);
+        $router->get('/clients', [ClientController::class, 'liste']);
+        $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);
     }
 }, [SecurityHeadersMiddleware::class]);

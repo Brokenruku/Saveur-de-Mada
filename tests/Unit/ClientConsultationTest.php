@@ -1,0 +1,170 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Controller\ClientController;
+use App\Model\Client;
+use App\Model\TentativeConnexion;
+use App\Model\Utilisateur;
+use App\Service\Authentification;
+use App\Service\Autorisation;
+use App\Utils\Config;
+use App\Utils\DatabaseFactory;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\net\Response;
+use flight\Session;
+use flight\template\View;
+use PHPUnit\Framework\TestCase;
+
+final class ClientConsultationTest extends TestCase
+{
+    private SimplePdo $db;
+    private Client $clients;
+    private Session $session;
+    private Authentification $auth;
+
+    protected function setUp(): void
+    {
+        $this->db = DatabaseFactory::create(new Config([
+            'database' => ['driver' => 'sqlite', 'file_path' => ':memory:'],
+        ]));
+        $schema = file_get_contents(__DIR__ . '/../../migrations/20261207000000_epices.sql');
+        self::assertIsString($schema);
+        $this->db->exec($schema);
+        $this->clients = new Client($this->db);
+        $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_clients_test_']);
+        $this->auth = new Authentification(new Utilisateur($this->db), new TentativeConnexion($this->db), $this->session);
+    }
+
+    protected function tearDown(): void
+    {
+        $id = $this->session->id();
+        if ($id !== null) {
+            $this->session->destroy($id);
+        }
+    }
+
+    public function testListsOnlyActiveClientsAndShowsDetails(): void
+    {
+        self::assertSame([], $this->clients->lister());
+        $this->db->exec("INSERT INTO clients (id, nom, adresse, notes, supprime_le) VALUES
+            (1, 'Zara', 'Antananarivo', '<script>alerte</script>', NULL),
+            (2, 'Alice', NULL, NULL, NULL),
+            (3, 'Supprime', NULL, NULL, '2026-01-01')");
+
+        self::assertSame(['Alice', 'Zara'], array_column($this->clients->lister(), 'nom'));
+        $client = $this->clients->trouverActif(1);
+        self::assertNotNull($client);
+        self::assertSame('Antananarivo', $client['adresse']);
+        self::assertNull($this->clients->trouverActif(3));
+        self::assertNull($this->clients->trouverActif(999));
+
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $html = $view->fetch('clients/detail', ['base_url' => '/', 'client' => $client]);
+        self::assertStringContainsString('&lt;script&gt;alerte&lt;/script&gt;', $html);
+        self::assertStringNotContainsString('<script>alerte</script>', $html);
+    }
+
+    public function testAuthenticationAndClientPagesUseSharedLayout(): void
+    {
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $connexion = $view->fetch('auth/connexion', [
+            'base_url' => '/boutique/', 'csrf' => 'jeton', 'email' => '',
+            'erreur' => '', 'inscription' => false, 'visiteur' => true,
+        ]);
+        $liste = $view->fetch('clients/liste', ['base_url' => '/boutique/', 'clients' => []]);
+
+        self::assertStringContainsString('<title>Connexion — Saveur de Mada</title>', $connexion);
+        self::assertStringContainsString('<title>Clients — Saveur de Mada</title>', $liste);
+        foreach ([$connexion, $liste] as $html) {
+            self::assertMatchesRegularExpression('/<header>.*<\/header>\s*<main>.*<\/main>\s*<footer>/s', $html);
+            self::assertStringContainsString('href="/boutique/"', $html);
+        }
+    }
+
+    /** @dataProvider rolesAutorises */
+    public function testBothRoutesAllowUserAndManager(int $roleId): void
+    {
+        $this->connecter($roleId);
+        $this->db->exec("INSERT INTO clients (id, nom) VALUES (10, 'Client test')");
+
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['render'])->getMock();
+        $app->expects(self::exactly(2))->method('render')->withConsecutive(
+            ['clients/liste', self::callback(static function (array $data): bool {
+                return count($data['clients']) === 1 && $data['clients'][0]['nom'] === 'Client test';
+            })],
+            ['clients/detail', self::callback(static function (array $data): bool {
+                return $data['client']['id'] === 10;
+            })]
+        );
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller->liste();
+        $controller->detail('10');
+    }
+
+    /** @return array<string,array{int}> */
+    public static function rolesAutorises(): array
+    {
+        return ['utilisateur' => [1], 'gestionnaire' => [2]];
+    }
+
+    public function testAdminIsDeniedBothRoutes(): void
+    {
+        $this->connecter(3);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['render', 'halt'])->getMock();
+        $app->expects(self::never())->method('render');
+        $app->expects(self::exactly(2))->method('halt')->with(403, 'Accès interdit.');
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller->liste();
+        $controller->detail('1');
+    }
+
+    public function testVisitorIsRedirectedBeforeBothQueries(): void
+    {
+        $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $response->expects(self::exactly(2))->method('status')->with(303);
+        $response->expects(self::exactly(2))->method('header')->with('Location', '/boutique/connexion');
+        $response->expects(self::exactly(2))->method('send');
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['response', 'render'])->getMock();
+        $app->method('response')->willReturn($response);
+        $app->expects(self::never())->method('render');
+        $controller = new ClientController(
+            $app, $this->clients, $this->auth, new Autorisation(), new Config(['app' => ['base_url' => '/boutique']])
+        );
+        $controller->liste();
+        $controller->detail('1');
+    }
+
+    public function testMissingDeletedAndOutOfRangeIdsReturn404(): void
+    {
+        $this->connecter(1);
+        $this->db->exec("INSERT INTO clients (id, nom, supprime_le) VALUES (1, 'Supprime', '2026-01-01')");
+        $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status'])->getMock();
+        $response->expects(self::exactly(3))->method('status')->with(404);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['response', 'render'])->getMock();
+        $app->method('response')->willReturn($response);
+        $app->expects(self::exactly(3))->method('render')->with('clients/introuvable');
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller->detail('1');
+        $controller->detail('999');
+        $controller->detail('9999999999999999999999999');
+    }
+
+    private function connecter(int $roleId): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (1, ?, ?, ?, ?)',
+            [$roleId, 'Test', 'test@example.test', 'hash']
+        );
+        $this->session->set('utilisateur_id', 1);
+    }
+}

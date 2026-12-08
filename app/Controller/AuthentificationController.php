@@ -121,6 +121,7 @@ final class AuthentificationController
         $this->app->render('auth/espace', [
             'utilisateur' => $utilisateur,
             'csrf' => $this->auth->jetonCsrf(),
+            'peut_consulter_clients' => $this->autorisation->permet($utilisateur['role'], 'clients.consulter'),
         ]);
     }
 

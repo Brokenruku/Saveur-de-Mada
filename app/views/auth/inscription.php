@@ -8,7 +8,7 @@
 /** @var string $role */
 /** @var bool $visiteur */
 $titre = 'Inscription';
-require __DIR__ . '/entete.php';
+require __DIR__ . '/../layout/entete.php';
 ?>
 <h1>Créer un compte</h1>
 <?php if ($erreur !== ''): ?><p role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><?php endif; ?>
@@ -30,4 +30,4 @@ require __DIR__ . '/entete.php';
 </form>
 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>connexion">Déjà inscrit ? Se connecter</a></p>
 <?php if ($visiteur): ?><p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Continuer en tant que visiteur</a></p><?php endif; ?>
-<?php require __DIR__ . '/pied.php';
+<?php require __DIR__ . '/../layout/pied.php';

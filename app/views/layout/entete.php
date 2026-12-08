@@ -10,5 +10,7 @@
     <title><?= htmlspecialchars($titre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> — Saveur de Mada</title>
 </head>
 <body>
-<nav><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Accueil</a></nav>
+<header>
+    <nav><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Accueil</a></nav>
+</header>
 <main>
