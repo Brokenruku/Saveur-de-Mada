@@ -308,16 +308,18 @@ final class ClientConsultationTest extends TestCase
         return ['gestionnaire' => [2], 'administrateur' => [3]];
     }
 
-    public function testUserIsDeniedBothRoutes(): void
+    public function testUserCanConsultClientList(): void
     {
         $this->connecter(1);
+        $this->db->exec("INSERT INTO clients (id, nom) VALUES (1, 'Client')");
+        $request = new Request();
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
-            ->addMethods(['render', 'halt'])->getMock();
-        $app->expects(self::never())->method('render');
-        $app->expects(self::exactly(2))->method('halt')->with(403, 'Accès interdit.');
+            ->addMethods(['render', 'halt', 'request'])->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects(self::once())->method('render')->with('clients/liste');
+        $app->expects(self::never())->method('halt');
         $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
         $controller->liste();
-        $controller->detail('1');
     }
 
     public function testVisitorIsRedirectedBeforeBothQueries(): void
@@ -391,7 +393,7 @@ final class ClientConsultationTest extends TestCase
     /** @return array<string,array{int,bool}> */
     public static function rolesNavigation(): array
     {
-        return ['visiteur' => [0, false], 'utilisateur' => [1, false],
+        return ['visiteur' => [0, false], 'utilisateur' => [1, true],
             'gestionnaire' => [2, true], 'administrateur' => [3, true]];
     }
 }

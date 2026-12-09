@@ -213,7 +213,7 @@ final class CommandeTest extends TestCase
         self::assertStringNotContainsString('/statut', $view->fetch('commandes/detail', $data));
     }
 
-    public function testStatusEndpointRejectsUnauthorizedCsrfAndInvalidTransition(): void
+    public function testStatusEndpointAllowsAdminsButChecksCsrfAndTransitions(): void
     {
         $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
         self::assertNotNull($id);
@@ -224,15 +224,10 @@ final class CommandeTest extends TestCase
         $this->app->expects(self::once())->method('halt')->with(403, 'Accès interdit.');
         $controller->changerStatut((string) $id);
 
-        $this->db->exec('UPDATE utilisateurs SET id_role = 3 WHERE id = 1');
         $controller = $this->controleur([
-            'csrf' => $this->auth->jetonCsrf(), 'statut' => 'confirmed',
+            'csrf' => 'invalide', 'statut' => 'confirmed',
         ], ['halt']);
-        $this->app->expects(self::once())->method('halt')->with(403, 'Accès interdit.');
-        $controller->changerStatut((string) $id);
-
-        $this->db->exec('UPDATE utilisateurs SET id_role = 2 WHERE id = 1');
-        $controller = $this->controleur(['csrf' => 'invalide', 'statut' => 'confirmed'], ['halt']);
+        $this->db->exec('UPDATE utilisateurs SET id_role = 3 WHERE id = 1');
         $this->app->expects(self::once())->method('halt')->with(403, 'Formulaire expiré ou invalide.');
         $controller->changerStatut((string) $id);
 
@@ -614,17 +609,22 @@ final class CommandeTest extends TestCase
         self::assertStringNotContainsString('commandes/' . $id . '/modifier', $html);
     }
 
-    public function testAdminCannotCreateButCanConsult(): void
+    public function testAdminCanCreateAndConsultOrders(): void
     {
         $this->db->exec('UPDATE utilisateurs SET id_role = 3 WHERE id = 1');
         $this->session->set('utilisateur_id', 1);
         $controller = $this->controleur([], ['halt', 'render']);
-        $this->app->expects(self::once())->method('halt')->with(403);
-        $this->app->expects(self::once())->method('render')->with(
-            'commandes/liste',
-            self::callback(static function (array $data): bool {
-                return isset($data['commandes'], $data['statut'], $data['tri'], $data['peut_gerer']);
-            })
+        $this->app->expects(self::never())->method('halt');
+        $this->app->expects(self::exactly(2))->method('render')->willReturnCallback(
+            static function (string $vue, array $donnees): void {
+                self::assertContains($vue, ['commandes/nouveau', 'commandes/liste']);
+                if ($vue === 'commandes/nouveau') {
+                    self::assertSame('', $donnees['erreur']);
+                } else {
+                    self::assertTrue($donnees['peut_gerer']);
+                    self::assertTrue($donnees['peut_changer_statut']);
+                }
+            }
         );
         $controller->formulaireCreation();
         $controller->liste();

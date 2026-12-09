@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Command\MigrateCommand;
+use App\Controller\AuthentificationController;
 use App\Model\TentativeConnexion;
 use App\Model\Utilisateur;
 use App\Service\Authentification;
@@ -12,6 +13,9 @@ use App\Service\Autorisation;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
+use flight\Engine;
+use flight\net\Request;
+use flight\net\Response;
 use flight\Session;
 use PHPUnit\Framework\TestCase;
 
@@ -54,7 +58,7 @@ final class AuthentificationTest extends TestCase
 
     public function testRegistrationHashesPasswordAndRejectsDuplicateEmail(): void
     {
-        self::assertTrue($this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'user'));
+        self::assertTrue($this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123'));
         $row = $this->db->runQuery(
             'SELECT u.mot_de_passe_hash, r.code FROM utilisateurs u JOIN roles r ON r.id = u.id_role'
         )->fetch();
@@ -62,14 +66,14 @@ final class AuthentificationTest extends TestCase
         self::assertSame('user', $row['code']);
         self::assertNotSame('motdepasse123', $row['mot_de_passe_hash']);
         self::assertTrue(password_verify('motdepasse123', $row['mot_de_passe_hash']));
-        self::assertFalse($this->auth->inscrire('Autre', 'MARIE@example.test', 'motdepasse123', 'admin'));
+        self::assertFalse($this->auth->inscrire('Autre', 'MARIE@example.test', 'motdepasse123'));
         self::assertTrue($this->auth->inscriptionConfirmee());
         self::assertFalse($this->auth->inscriptionConfirmee());
     }
 
     public function testLoginRotatesSessionAndRejectsDisabledUsers(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'user');
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
         $ancienId = $this->session->id();
         $ancienCsrf = $this->auth->jetonCsrf();
         self::assertFalse($this->auth->connecter('marie@example.test', 'incorrect', '127.0.0.1'));
@@ -102,7 +106,7 @@ final class AuthentificationTest extends TestCase
 
     public function testRoleChangesAreAppliedToExistingSessions(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'user');
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
         self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
         $modele = new Utilisateur($this->db);
         $autorisation = new Autorisation();
@@ -111,7 +115,7 @@ final class AuthentificationTest extends TestCase
         self::assertTrue($modele->attribuerRole('MARIE@example.test', 'manager'));
         self::assertTrue($autorisation->permet($this->auth->utilisateur()['role'] ?? '', 'produits.gerer'));
         self::assertTrue($modele->attribuerRole('marie@example.test', 'admin'));
-        self::assertFalse($autorisation->permet($this->auth->utilisateur()['role'] ?? '', 'produits.gerer'));
+        self::assertTrue($autorisation->permet($this->auth->utilisateur()['role'] ?? '', 'produits.gerer'));
         self::assertTrue($autorisation->permet($this->auth->utilisateur()['role'] ?? '', 'comptes.gerer'));
 
         $this->db->exec('UPDATE utilisateurs SET est_actif = 0');
@@ -121,8 +125,8 @@ final class AuthentificationTest extends TestCase
 
     public function testProfileUpdateVerifiesCurrentPasswordAndKeepsPasswordWhenOmitted(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'user');
-        $this->auth->inscrire('Paul', 'paul@example.test', 'autremotdepasse', 'user');
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
+        $this->auth->inscrire('Paul', 'paul@example.test', 'autremotdepasse');
         self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
         $utilisateur = $this->auth->utilisateur();
         self::assertIsArray($utilisateur);
@@ -165,7 +169,7 @@ final class AuthentificationTest extends TestCase
 
     public function testPasswordUpdateHashesPasswordRotatesSessionAndCsrf(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'user');
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
         self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
         $utilisateur = $this->auth->utilisateur();
         self::assertIsArray($utilisateur);
@@ -193,30 +197,85 @@ final class AuthentificationTest extends TestCase
         self::assertTrue($this->auth->connecter('marie@example.test', 'nouveaumotdepasse', '127.0.0.1'));
     }
 
-    /**
-     * @dataProvider rolesInscription
-     */
-    public function testRegistrationUsesChosenRole(string $role): void
+    public function testPublicRegistrationAlwaysCreatesStandardUser(): void
     {
-        self::assertTrue($this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', $role));
+        self::assertTrue($this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123'));
         self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
-        self::assertSame($role, $this->auth->utilisateur()['role'] ?? null);
+        self::assertSame('user', $this->auth->utilisateur()['role'] ?? null);
     }
 
-    /** @return array<string,array{string}> */
-    public static function rolesInscription(): array
+    public function testRegistrationCannotAssignPrivilegedRoleFromSubmittedForm(): void
     {
-        return [
-            'utilisateur' => ['user'],
-            'gestionnaire' => ['manager'],
-            'administrateur' => ['admin'],
-        ];
+        $request = new Request();
+        $request->data->setData([
+            'csrf' => $this->auth->jetonCsrf(),
+            'nom' => 'Marie',
+            'email' => 'marie@example.test',
+            'mot_de_passe' => 'motdepasse123',
+            'confirmation' => 'motdepasse123',
+            'role' => 'admin',
+        ]);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['request', 'response'])->getMock();
+        $app->method('request')->willReturn($request);
+        $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $response->expects(self::once())->method('status')->with(303);
+        $response->expects(self::once())->method('header')->with('Location', '/connexion');
+        $app->method('response')->willReturn($response);
+
+        $controller = new AuthentificationController(
+            $app,
+            $this->auth,
+            new Autorisation(),
+            new Config([])
+        );
+        $controller->inscription();
+
+        self::assertSame(
+            'user',
+            $this->db->runQuery(
+                'SELECT r.code FROM utilisateurs u JOIN roles r ON r.id = u.id_role WHERE u.email = ?',
+                ['marie@example.test']
+            )->fetchColumn()
+        );
     }
 
-    public function testVisitorCannotBeRegisteredAsAnAccount(): void
+    public function testUnsupportedRoleCannotBeCreated(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'visiteur');
+        (new Utilisateur($this->db))->creer(
+            'Marie',
+            'marie@example.test',
+            password_hash('motdepasse123', PASSWORD_DEFAULT),
+            'visiteur'
+        );
+    }
+
+    public function testRoleManagementNeverRemovesTheLastActiveAdministrator(): void
+    {
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
+        $this->auth->inscrire('Paul', 'paul@example.test', 'autremotdepasse');
+        $modele = new Utilisateur($this->db);
+        $idMarie = (int) $this->db->runQuery(
+            'SELECT id FROM utilisateurs WHERE email = ?',
+            ['marie@example.test']
+        )->fetchColumn();
+        $idPaul = (int) $this->db->runQuery(
+            'SELECT id FROM utilisateurs WHERE email = ?',
+            ['paul@example.test']
+        )->fetchColumn();
+
+        self::assertTrue($modele->modifierAcces($idMarie, 'admin', true));
+        self::assertFalse($modele->modifierAcces($idMarie, 'manager', true));
+        self::assertTrue($modele->modifierAcces($idPaul, 'admin', true));
+        self::assertTrue($modele->modifierAcces($idMarie, 'manager', true));
+        self::assertFalse($modele->modifierAcces($idPaul, 'user', false));
+
+        $comptes = $modele->listerPourGestion();
+        self::assertCount(2, $comptes);
+        self::assertSame('manager', $comptes[0]['role']);
+        self::assertSame('admin', $comptes[1]['role']);
     }
 
     private function rememberSessionId(): void

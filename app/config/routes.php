@@ -10,8 +10,10 @@
 
 use App\Controller\AuthentificationController;
 use App\Controller\ClientController;
+use App\Controller\CompteController;
 use App\Controller\CommandeController;
 use App\Controller\ProduitController;
+use App\Controller\TableauBordController;
 use App\Middleware\NavigationMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
@@ -46,5 +48,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'formulaireModification']);
         $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
         $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer']);
+        $router->get('/comptes', [CompteController::class, 'liste']);
+        $router->post('/comptes/@id:[0-9]+', [CompteController::class, 'modifier']);
+        $router->get('/tableau-de-bord', [TableauBordController::class, 'afficher']);
     }
 }, [SecurityHeadersMiddleware::class, NavigationMiddleware::class]);

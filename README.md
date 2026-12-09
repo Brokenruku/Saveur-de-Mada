@@ -36,6 +36,22 @@ Créer les tables SQLite :
 php runway migrate
 ```
 
+## Comptes et rôles
+
+L’inscription publique crée uniquement un compte **Utilisateur**. Pour le premier compte administrateur, créez un compte depuis le formulaire d’inscription, puis attribuez-lui le rôle dans le terminal :
+
+```sh
+php runway role:attribuer adresse@example.com admin
+```
+
+Les autres comptes sont promus depuis **Comptes** par un administrateur. Le dernier administrateur actif ne peut pas être désactivé ni rétrogradé.
+
+| Rôle | Droits |
+|---|---|
+| Utilisateur | Consulter le catalogue, gérer les clients et les commandes, modifier son profil |
+| Gestionnaire | Droits utilisateur, gérer le catalogue produits, changer le statut des commandes, consulter le tableau de bord |
+| Administrateur | Tous les droits gestionnaire, gérer les rôles et activer/désactiver les comptes |
+
 ## Lancer le projet
 
 ```sh

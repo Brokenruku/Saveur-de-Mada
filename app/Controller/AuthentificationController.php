@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Model\Utilisateur;
 use App\Service\Authentification;
 use App\Service\Autorisation;
 use App\Utils\Config;
@@ -27,7 +26,7 @@ final class AuthentificationController
 
     public function formulaireInscription(): void
     {
-        $this->afficherInscription('', '', '', 'user');
+        $this->afficherInscription('', '', '');
     }
 
     public function inscription(): void
@@ -41,25 +40,23 @@ final class AuthentificationController
         $email = $data->__get('email');
         $motDePasse = $data->__get('mot_de_passe');
         $confirmation = $data->__get('confirmation');
-        $role = $data->__get('role');
         $nom = is_string($nom) ? trim($nom) : '';
         $email = is_string($email) ? strtolower(trim($email)) : '';
         $motDePasse = is_string($motDePasse) ? $motDePasse : '';
         $confirmation = is_string($confirmation) ? $confirmation : '';
-        $role = is_string($role) ? $role : '';
 
         if ($nom === '' || strlen($nom) > 100 || strlen($email) > 254
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false
             || strlen($motDePasse) < 8 || strlen($motDePasse) > 72
-            || $motDePasse !== $confirmation || !in_array($role, Utilisateur::ROLES_COMPTE, true)) {
+            || $motDePasse !== $confirmation) {
             $this->app->response()->status(422);
-            $this->afficherInscription($nom, $email, 'Vérifiez le nom, l’e-mail, le rôle et les mots de passe (8 à 72 octets).', $role);
+            $this->afficherInscription($nom, $email, 'Vérifiez le nom, l’e-mail et les mots de passe (8 à 72 octets).');
             return;
         }
 
-        if (!$this->auth->inscrire($nom, $email, $motDePasse, $role)) {
+        if (!$this->auth->inscrire($nom, $email, $motDePasse)) {
             $this->app->response()->status(422);
-            $this->afficherInscription($nom, $email, 'Impossible de créer ce compte. Vérifiez vos informations ou connectez-vous.', $role);
+            $this->afficherInscription($nom, $email, 'Impossible de créer ce compte. Vérifiez vos informations ou connectez-vous.');
             return;
         }
 
@@ -126,7 +123,7 @@ final class AuthentificationController
             $this->rediriger('connexion');
             return;
         }
-        if (!$this->autorisation->permet($utilisateur['role'], 'espace.acceder')) {
+        if (!$this->autorisation->permet($utilisateur['role'], 'profil.gerer')) {
             $this->app->halt(403, 'Accès interdit.');
             return;
         }
@@ -216,10 +213,10 @@ final class AuthentificationController
         $response->send();
     }
 
-    private function afficherInscription(string $nom, string $email, string $erreur, string $role): void
+    private function afficherInscription(string $nom, string $email, string $erreur): void
     {
         $this->app->render('auth/inscription', [
-            'nom' => $nom, 'email' => $email, 'erreur' => $erreur, 'role' => $role,
+            'nom' => $nom, 'email' => $email, 'erreur' => $erreur,
             'csrf' => $this->auth->jetonCsrf(), 'visiteur' => $this->auth->utilisateur() === null,
         ]);
     }

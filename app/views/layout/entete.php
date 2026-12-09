@@ -4,6 +4,8 @@
 /** @var string $base_url */
 /** @var bool $peut_consulter_clients */
 /** @var bool $peut_consulter_commandes */
+/** @var bool $peut_consulter_tableau_bord */
+/** @var bool $peut_gerer_comptes */
 /** @var bool $est_connecte */
 /** @var string $csrf_deconnexion */
 ?>
@@ -37,6 +39,12 @@
             <?php endif; ?>
             <?php if ($peut_consulter_commandes ?? false): ?>
                 <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Commandes</a>
+            <?php endif; ?>
+            <?php if ($peut_consulter_tableau_bord ?? false): ?>
+                <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>tableau-de-bord">Tableau de bord</a>
+            <?php endif; ?>
+            <?php if ($peut_gerer_comptes ?? false): ?>
+                <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>comptes">Comptes</a>
             <?php endif; ?>
             <?php if ($est_connecte): ?>
                 <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>espace">Mon espace</a>

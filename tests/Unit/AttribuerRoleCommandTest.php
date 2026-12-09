@@ -45,10 +45,14 @@ final class AttribuerRoleCommandTest extends TestCase
         self::assertNotSame(0, $this->executer('inconnu@example.test', 'admin'));
         self::assertSame('manager', $this->roleActuel());
 
+        self::assertSame(0, $this->executer('marie@example.test', 'admin'));
+        self::assertNotSame(0, $this->executer('marie@example.test', 'manager'));
+        self::assertSame('admin', $this->roleActuel());
+
         self::assertNotNull($this->db);
         $this->db->exec('UPDATE utilisateurs SET est_actif = 0');
         self::assertNotSame(0, $this->executer('marie@example.test', 'admin'));
-        self::assertSame('manager', $this->roleActuel());
+        self::assertSame('admin', $this->roleActuel());
     }
 
     private function roleActuel(): string

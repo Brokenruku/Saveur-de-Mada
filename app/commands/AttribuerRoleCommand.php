@@ -56,7 +56,7 @@ final class AttribuerRoleCommand extends AbstractBaseCommand
         }
 
         if (!$modifie) {
-            $io->error('Compte actif introuvable ; aucun rôle modifié.', true);
+            $io->error('Attribution impossible : compte actif introuvable ou dernier administrateur protégé.', true);
             return 1;
         }
         $io->ok('Rôle attribué au compte demandé.', true);

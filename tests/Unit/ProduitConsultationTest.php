@@ -437,15 +437,19 @@ final class ProduitConsultationTest extends TestCase
         self::assertTrue($this->produits->skuDisponible('TEST-PRODUIT-INVALID'));
     }
 
-    public function testOnlyManagersCanOpenProductManagementForms(): void
+    public function testManagersAndAdminsCanOpenProductManagementForms(): void
     {
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
             ->addMethods(['halt', 'render'])->getMock();
-        $app->expects(self::exactly(2))->method('halt')->with(403, 'Accès interdit.');
-        $app->expects(self::never())->method('render');
+        $app->expects(self::never())->method('halt');
+        $app->expects(self::exactly(2))->method('render')->willReturnCallback(
+            static function (string $vue, array $donnees): void {
+                self::assertSame('produits/formulaire', $vue);
+            }
+        );
         $controller = $this->controller($app);
 
-        $this->creerUtilisateur('user', 2);
+        $this->creerUtilisateur('manager', 2);
         $controller->formulaireCreation();
         $this->creerUtilisateur('admin', 3);
         $controller->formulaireCreation();

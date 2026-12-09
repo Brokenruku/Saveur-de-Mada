@@ -42,17 +42,90 @@ final class Utilisateur extends ActiveRecord
 
     public function attribuerRole(string $email, string $codeRole): bool
     {
+        if (!in_array($codeRole, self::ROLES_COMPTE, true)) {
+            throw new InvalidArgumentException('Le rôle demandé est invalide.');
+        }
+
         $role = $this->db->runQuery('SELECT id FROM roles WHERE code = ?', [$codeRole])->fetchColumn();
         if ($role === false) {
             throw new RuntimeException('Le rôle demandé est absent de la base.');
         }
 
-        $resultat = $this->db->runQuery(
-            'UPDATE utilisateurs SET id_role = ?, modifie_le = CURRENT_TIMESTAMP
+        $utilisateur = $this->db->runQuery(
+            'SELECT id, est_actif FROM utilisateurs
              WHERE email = ? AND est_actif = 1 AND supprime_le IS NULL',
-            [(int) $role, $email]
+            [$email]
+        )->fetch(PDO::FETCH_ASSOC);
+        return is_array($utilisateur)
+            && $this->modifierAcces((int) $utilisateur['id'], $codeRole, (int) $utilisateur['est_actif'] === 1);
+    }
+
+    /** @return list<array{id:int,nom:string,email:string,role:string,est_actif:bool,cree_le:string}> */
+    public function listerPourGestion(): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT u.id, u.nom, u.email, r.code AS role, u.est_actif, u.cree_le
+             FROM utilisateurs u
+             JOIN roles r ON r.id = u.id_role
+             WHERE u.supprime_le IS NULL
+             ORDER BY u.nom COLLATE NOCASE, u.id'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $utilisateurs = [];
+        foreach ($lignes as $ligne) {
+            $utilisateurs[] = [
+                'id' => (int) $ligne['id'],
+                'nom' => (string) $ligne['nom'],
+                'email' => (string) $ligne['email'],
+                'role' => (string) $ligne['role'],
+                'est_actif' => (int) $ligne['est_actif'] === 1,
+                'cree_le' => (string) $ligne['cree_le'],
+            ];
+        }
+
+        return $utilisateurs;
+    }
+
+    public function modifierAcces(int $id, string $codeRole, bool $actif): bool
+    {
+        if (!in_array($codeRole, self::ROLES_COMPTE, true)) {
+            throw new InvalidArgumentException('Le rôle demandé est invalide.');
+        }
+
+        $role = $this->db->runQuery('SELECT id FROM roles WHERE code = ?', [$codeRole])->fetchColumn();
+        if ($role === false) {
+            throw new RuntimeException('Le rôle demandé est absent de la base.');
+        }
+
+        $conserveAdministrateur = $codeRole === 'admin' && $actif ? 1 : 0;
+        $resultat = $this->db->runQuery(
+            'UPDATE utilisateurs
+             SET id_role = ?, est_actif = ?, modifie_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL
+               AND (
+                   ? = 1
+                   OR NOT EXISTS (
+                       SELECT 1 FROM roles role_actuel
+                       WHERE role_actuel.id = utilisateurs.id_role AND role_actuel.code = \'admin\'
+                   )
+                   OR EXISTS (
+                       SELECT 1 FROM utilisateurs autre
+                       JOIN roles role_autre ON role_autre.id = autre.id_role
+                       WHERE autre.id <> utilisateurs.id AND autre.est_actif = 1
+                         AND autre.supprime_le IS NULL AND role_autre.code = \'admin\'
+                   )
+               )',
+            [(int) $role, $actif ? 1 : 0, $id, $conserveAdministrateur]
         );
+
         return $resultat->rowCount() === 1;
+    }
+
+    public function compterActifs(): int
+    {
+        return (int) $this->db->runQuery(
+            'SELECT COUNT(*) FROM utilisateurs WHERE est_actif = 1 AND supprime_le IS NULL'
+        )->fetchColumn();
     }
 
     /** @return array{id:int,mot_de_passe_hash:string|null}|null */

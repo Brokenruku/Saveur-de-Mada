@@ -5,7 +5,6 @@
 /** @var string $nom */
 /** @var string $email */
 /** @var string $erreur */
-/** @var string $role */
 /** @var bool $visiteur */
 $titre = 'Inscription';
 $style_auth = true;
@@ -31,14 +30,6 @@ require __DIR__ . '/../layout/entete.php';
                 <label>E-mail <input type="email" name="email" value="<?= htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" required maxlength="254" autocomplete="email" placeholder="vous@exemple.com"></label>
                 <label>Mot de passe <input type="password" name="mot_de_passe" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"></label>
                 <label>Confirmation <input type="password" name="confirmation" required minlength="8" autocomplete="new-password" placeholder="Confirmez votre mot de passe"></label>
-                <label>Rôle
-                    <select name="role" required>
-                        <option value="" disabled<?= !in_array($role, ['user', 'manager', 'admin'], true) ? ' selected' : '' ?>>Choisir un rôle</option>
-                        <option value="user"<?= $role === 'user' ? ' selected' : '' ?>>Utilisateur</option>
-                        <option value="manager"<?= $role === 'manager' ? ' selected' : '' ?>>Gestionnaire</option>
-                        <option value="admin"<?= $role === 'admin' ? ' selected' : '' ?>>Administrateur</option>
-                    </select>
-                </label>
                 <button class="auth-button" type="submit">Créer mon compte <span aria-hidden="true">↗</span></button>
             </form>
             <div class="auth-links">
