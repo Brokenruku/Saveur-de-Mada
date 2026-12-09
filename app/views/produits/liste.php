@@ -6,6 +6,7 @@
 /** @var list<array{id:int,nom:string}> $categories */
 /** @var int|null $categorie */
 /** @var string $tri */
+/** @var bool $peut_gerer */
 /** @var list<array{id:int,nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> $produits */
 $titre = 'Accueil';
 $parametresPagination = [];
@@ -22,6 +23,9 @@ $suffixePagination = $parametresPagination === [] ? '' : '&amp;' . implode('&amp
 require __DIR__ . '/../layout/entete.php';
 ?>
 <h1>Saveur de Mada</h1>
+<?php if ($peut_gerer): ?>
+    <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>produits/nouveau">Créer un produit</a></p>
+<?php endif; ?>
 <form method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <label for="q">Rechercher</label>
     <input

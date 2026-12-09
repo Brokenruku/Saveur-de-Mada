@@ -6,12 +6,17 @@ namespace Tests\Unit;
 
 use App\Controller\ProduitController;
 use App\Model\Produit;
+use App\Model\TentativeConnexion;
+use App\Model\Utilisateur;
+use App\Service\Authentification;
+use App\Service\Autorisation;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Request;
 use flight\net\Response;
+use flight\Session;
 use flight\template\View;
 use PHPUnit\Framework\TestCase;
 
@@ -19,6 +24,9 @@ final class ProduitConsultationTest extends TestCase
 {
     private SimplePdo $db;
     private Produit $produits;
+    private Session $session;
+    private Authentification $auth;
+    private Config $config;
 
     protected function setUp(): void
     {
@@ -34,6 +42,25 @@ final class ProduitConsultationTest extends TestCase
         self::assertIsString($seed);
         $this->db->exec($seed);
         $this->produits = new Produit($this->db);
+        $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_produits_test_']);
+        $this->auth = new Authentification(
+            new Utilisateur($this->db),
+            new TentativeConnexion($this->db),
+            $this->session
+        );
+        $this->config = new Config([
+            'app' => [
+                'base_url' => '/boutique/',
+            ],
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        $id = $this->session->id();
+        if ($id !== null) {
+            $this->session->destroy($id);
+        }
     }
 
     public function testCatalogueShowsOneProductPerImageAndEscapesHtml(): void
@@ -58,7 +85,7 @@ final class ProduitConsultationTest extends TestCase
         $html = $view->fetch('produits/liste', [
             'base_url' => '/boutique/', 'produits' => $produits, 'page' => 1, 'total_pages' => 1,
             'recherche' => '', 'categories' => $this->produits->categoriesActives(),
-            'categorie' => null, 'tri' => 'nom_asc',
+            'categorie' => null, 'tri' => 'nom_asc', 'peut_gerer' => false,
         ]);
         self::assertStringContainsString('/boutique/assets/images/poivre-noir-en-grains.png', $html);
         self::assertStringContainsString('/boutique/assets/images/clous-de-girofle.png', $html);
@@ -69,7 +96,7 @@ final class ProduitConsultationTest extends TestCase
         $html = $view->fetch('produits/liste', [
             'base_url' => '/boutique/', 'produits' => $this->produits->lister(), 'page' => 1, 'total_pages' => 1,
             'recherche' => '', 'categories' => $this->produits->categoriesActives(),
-            'categorie' => null, 'tri' => 'nom_asc',
+            'categorie' => null, 'tri' => 'nom_asc', 'peut_gerer' => false,
         ]);
         self::assertStringContainsString('&lt;epice&gt;', $html);
         self::assertStringNotContainsString('<epice>', $html);
@@ -117,6 +144,7 @@ final class ProduitConsultationTest extends TestCase
         $html = $view->fetch('produits/detail', [
             'base_url' => '/boutique/',
             'produit' => $produit,
+            'peut_gerer' => false,
         ]);
 
         self::assertStringContainsString('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;', $html);
@@ -188,6 +216,7 @@ final class ProduitConsultationTest extends TestCase
             'categories' => $categories,
             'categorie' => $categorieId,
             'tri' => 'prix_desc',
+            'peut_gerer' => false,
         ]);
 
         self::assertStringContainsString('name="q"', $html);
@@ -212,10 +241,11 @@ final class ProduitConsultationTest extends TestCase
                     && $data['recherche'] === ''
                     && $data['categorie'] === null
                     && $data['tri'] === 'nom_asc'
+                    && $data['peut_gerer'] === false
                     && $data['categories'] !== [];
             })
         );
-        (new ProduitController($app, $this->produits))->liste();
+        $this->controller($app)->liste();
     }
 
     public function testControllerAppliesCategoryAndSort(): void
@@ -248,7 +278,7 @@ final class ProduitConsultationTest extends TestCase
             })
         );
 
-        (new ProduitController($app, $this->produits))->liste();
+        $this->controller($app)->liste();
     }
 
     public function testControllerRendersProductDetail(): void
@@ -266,7 +296,7 @@ final class ProduitConsultationTest extends TestCase
             })
         );
 
-        (new ProduitController($app, $this->produits))->detail($id);
+        $this->controller($app)->detail($id);
     }
 
     public function testUnavailableProductDetailReturns404(): void
@@ -279,6 +309,139 @@ final class ProduitConsultationTest extends TestCase
         $app->method('response')->willReturn($response);
         $app->expects(self::once())->method('render')->with('produits/introuvable');
 
-        (new ProduitController($app, $this->produits))->detail('999');
+        $this->controller($app)->detail('999');
+    }
+
+    public function testManagerCanCreateProductWithCsrf(): void
+    {
+        $this->creerUtilisateur('manager', 2);
+        $categorieId = $this->produits->categoriesActives()[0]['id'];
+        $request = new Request();
+        $request->data->setData([
+            'csrf' => $this->auth->jetonCsrf(),
+            'sku' => 'TEST-PRODUIT-001',
+            'nom' => 'Produit de test',
+            'categorie_id' => (string) $categorieId,
+            'description' => 'Description du produit',
+            'origine' => 'Madagascar',
+            'libelle_unite' => 'sachet',
+            'prix_ariary' => '12000',
+            'quantite_stock' => '8',
+            'image' => 'assets/images/poivre-noir-en-grains.png',
+        ]);
+        $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $response->expects(self::once())->method('status')->with(303);
+        $response->expects(self::once())->method('header')->with(
+            'Location',
+            self::callback(static function (string $location): bool {
+                return strpos($location, '/boutique/produits/') === 0;
+            })
+        );
+        $response->expects(self::once())->method('send');
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['request', 'response'])->getMock();
+        $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn($response);
+
+        $this->controller($app)->creer();
+
+        $produit = $this->db->runQuery(
+            'SELECT nom, description, origine, prix_ariary, quantite_stock, image FROM produits WHERE sku = ?',
+            ['TEST-PRODUIT-001']
+        )->fetch(\PDO::FETCH_ASSOC);
+        self::assertIsArray($produit);
+        self::assertSame('Produit de test', $produit['nom']);
+        self::assertSame('Description du produit', $produit['description']);
+        self::assertSame('Madagascar', $produit['origine']);
+        self::assertSame(12000, (int) $produit['prix_ariary']);
+        self::assertSame(8, (int) $produit['quantite_stock']);
+        self::assertSame('assets/images/poivre-noir-en-grains.png', $produit['image']);
+    }
+
+    public function testManagerCanModifyProductWithCsrf(): void
+    {
+        $this->creerUtilisateur('manager', 2);
+        $id = (int) $this->db->runQuery(
+            'SELECT id FROM produits WHERE sku = ?',
+            ['POIVRE-NOIR-100']
+        )->fetchColumn();
+        $produit = $this->produits->trouverActif($id);
+        self::assertNotNull($produit);
+        $request = new Request();
+        $request->data->setData([
+            'csrf' => $this->auth->jetonCsrf(),
+            'sku' => $produit['sku'],
+            'nom' => 'Poivre noir modifié',
+            'categorie_id' => (string) $produit['id_categorie'],
+            'description' => 'Description mise à jour',
+            'origine' => 'Madagascar',
+            'libelle_unite' => $produit['libelle_unite'],
+            'prix_ariary' => '13500',
+            'quantite_stock' => '12',
+            'image' => $produit['image'] ?? '',
+        ]);
+        $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $response->expects(self::once())->method('status')->with(303);
+        $response->expects(self::once())->method('header')->with('Location', '/boutique/produits/' . $id);
+        $response->expects(self::once())->method('send');
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['request', 'response'])->getMock();
+        $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn($response);
+
+        $this->controller($app)->modifier((string) $id);
+
+        $updated = $this->produits->trouverActif($id);
+        self::assertNotNull($updated);
+        self::assertSame('Poivre noir modifié', $updated['nom']);
+        self::assertSame(13500, $updated['prix_ariary']);
+        self::assertSame(12, $updated['quantite_stock']);
+    }
+
+    public function testManagerProductCreationRejectsInvalidCsrfToken(): void
+    {
+        $this->creerUtilisateur('manager', 2);
+        $request = new Request();
+        $request->data->setData(['sku' => 'TEST-PRODUIT-INVALID']);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['request', 'halt'])->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects(self::once())->method('halt')->with(403, 'Formulaire expiré ou invalide.');
+
+        $this->controller($app)->creer();
+
+        self::assertTrue($this->produits->skuDisponible('TEST-PRODUIT-INVALID'));
+    }
+
+    public function testOnlyManagersCanOpenProductManagementForms(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['halt', 'render'])->getMock();
+        $app->expects(self::exactly(2))->method('halt')->with(403, 'Accès interdit.');
+        $app->expects(self::never())->method('render');
+        $controller = $this->controller($app);
+
+        $this->creerUtilisateur('user', 2);
+        $controller->formulaireCreation();
+        $this->creerUtilisateur('admin', 3);
+        $controller->formulaireCreation();
+    }
+
+    private function controller(Engine $app): ProduitController
+    {
+        return new ProduitController($app, $this->produits, $this->auth, new Autorisation(), $this->config);
+    }
+
+    /** @param 'user'|'manager'|'admin' $role */
+    private function creerUtilisateur(string $role, int $id): void
+    {
+        $roles = ['user' => 1, 'manager' => 2, 'admin' => 3];
+        $this->db->runQuery(
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (?, ?, ?, ?, ?)',
+            [$id, $roles[$role], 'Utilisateur de test', 'produit-' . $id . '@example.test', 'hash']
+        );
+        $this->session->set('utilisateur_id', $id);
     }
 }

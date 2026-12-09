@@ -58,13 +58,13 @@ final class Produit extends ActiveRecord
     }
 
     /**
-     * @return array{id:int,sku:string,nom:string,categorie:string,description:?string,origine:?string,prix_ariary:int,libelle_unite:string,image:?string}|null
+     * @return array{id:int,id_categorie:int,sku:string,nom:string,categorie:string,description:?string,origine:?string,prix_ariary:int,quantite_stock:int,libelle_unite:string,image:?string}|null
      */
     public function trouverActif(int $id): ?array
     {
         $ligne = $this->db->runQuery(
-            'SELECT p.id, p.sku, p.nom, c.nom AS categorie, p.description, p.origine,
-                    p.prix_ariary, p.libelle_unite, p.image
+            'SELECT p.id, p.id_categorie, p.sku, p.nom, c.nom AS categorie, p.description, p.origine,
+                    p.prix_ariary, p.quantite_stock, p.libelle_unite, p.image
              FROM produits p JOIN categories c ON c.id = p.id_categorie
              WHERE p.id = ? AND p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL',
             [$id]
@@ -76,15 +76,82 @@ final class Produit extends ActiveRecord
 
         return [
             'id' => (int) $ligne['id'],
+            'id_categorie' => (int) $ligne['id_categorie'],
             'sku' => (string) $ligne['sku'],
             'nom' => (string) $ligne['nom'],
             'categorie' => (string) $ligne['categorie'],
             'description' => $ligne['description'] === null ? null : (string) $ligne['description'],
             'origine' => $ligne['origine'] === null ? null : (string) $ligne['origine'],
             'prix_ariary' => (int) $ligne['prix_ariary'],
+            'quantite_stock' => (int) $ligne['quantite_stock'],
             'libelle_unite' => (string) $ligne['libelle_unite'],
             'image' => $ligne['image'] === null ? null : (string) $ligne['image'],
         ];
+    }
+
+    public function creer(
+        int $categorieId,
+        string $sku,
+        string $nom,
+        ?string $description,
+        ?string $origine,
+        string $libelleUnite,
+        int $prixAriary,
+        int $quantiteStock,
+        ?string $image
+    ): int {
+        $this->db->runQuery(
+            'INSERT INTO produits
+                (id_categorie, sku, nom, description, origine, libelle_unite, prix_ariary, quantite_stock, image)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$categorieId, $sku, $nom, $description, $origine, $libelleUnite, $prixAriary, $quantiteStock, $image]
+        );
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function modifier(
+        int $id,
+        int $categorieId,
+        string $sku,
+        string $nom,
+        ?string $description,
+        ?string $origine,
+        string $libelleUnite,
+        int $prixAriary,
+        int $quantiteStock,
+        ?string $image
+    ): void {
+        $this->db->runQuery(
+            'UPDATE produits
+             SET id_categorie = ?, sku = ?, nom = ?, description = ?, origine = ?, libelle_unite = ?,
+                 prix_ariary = ?, quantite_stock = ?, image = ?, modifie_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL AND est_actif = 1',
+            [
+                $categorieId,
+                $sku,
+                $nom,
+                $description,
+                $origine,
+                $libelleUnite,
+                $prixAriary,
+                $quantiteStock,
+                $image,
+                $id,
+            ]
+        );
+    }
+
+    public function skuDisponible(string $sku, ?int $id = null): bool
+    {
+        $sql = 'SELECT COUNT(*) FROM produits WHERE sku = ?';
+        $parametres = [$sku];
+        if ($id !== null) {
+            $sql .= ' AND id <> ?';
+            $parametres[] = $id;
+        }
+
+        return (int) $this->db->runQuery($sql, $parametres)->fetchColumn() === 0;
     }
 
     public function compterActifs(string $recherche = '', ?int $categorieId = null): int
