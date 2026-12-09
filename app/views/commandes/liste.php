@@ -1,6 +1,8 @@
 <?php
 /** @var string $base_url */
 /** @var bool $peut_gerer */
+/** @var string $statut */
+/** @var string $tri */
 /** @var list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}> $commandes */
 $titre = 'Commandes';
 require __DIR__ . '/../layout/entete.php';
@@ -9,8 +11,28 @@ require __DIR__ . '/../layout/entete.php';
 <?php if ($peut_gerer): ?>
     <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/nouvelle">Créer une commande</a></p>
 <?php endif; ?>
+<form method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">
+    <label for="statut">Filtrer par statut</label>
+    <select id="statut" name="statut">
+        <option value="tous"<?= $statut === 'tous' ? ' selected' : '' ?>>Tous les statuts</option>
+        <option value="draft"<?= $statut === 'draft' ? ' selected' : '' ?>>Brouillon</option>
+        <option value="confirmed"<?= $statut === 'confirmed' ? ' selected' : '' ?>>Confirmée</option>
+        <option value="completed"<?= $statut === 'completed' ? ' selected' : '' ?>>Terminée</option>
+        <option value="cancelled"<?= $statut === 'cancelled' ? ' selected' : '' ?>>Annulée</option>
+    </select>
+
+    <label for="tri">Trier par date</label>
+    <select id="tri" name="tri">
+        <option value="date_desc"<?= $tri === 'date_desc' ? ' selected' : '' ?>>Plus récentes</option>
+        <option value="date_asc"<?= $tri === 'date_asc' ? ' selected' : '' ?>>Plus anciennes</option>
+    </select>
+    <button type="submit">Appliquer</button>
+    <?php if ($statut !== 'tous' || $tri !== 'date_desc'): ?>
+        <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Effacer les filtres</a>
+    <?php endif; ?>
+</form>
 <?php if ($commandes === []): ?>
-    <p>Aucune commande pour le moment.</p>
+    <p>Aucune commande ne correspond à ces critères.</p>
 <?php else: ?>
     <table>
         <thead><tr><th>Référence</th><th>Client</th><th>Statut</th><th>Date</th><th>Total (Ar)</th></tr></thead>

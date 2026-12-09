@@ -44,8 +44,20 @@ final class CommandeController
             return;
         }
 
+        $query = $this->app->request()->query;
+        $valeurStatut = $query->__get('statut');
+        $statut = is_string($valeurStatut) && in_array($valeurStatut, Commande::STATUTS, true)
+            ? $valeurStatut
+            : 'tous';
+        $valeurTri = $query->__get('tri');
+        $tri = is_string($valeurTri) && in_array($valeurTri, ['date_asc', 'date_desc'], true)
+            ? $valeurTri
+            : 'date_desc';
+
         $this->app->render('commandes/liste', [
-            'commandes' => $this->commandes->lister(),
+            'commandes' => $this->commandes->lister($statut, $tri),
+            'statut' => $statut,
+            'tri' => $tri,
             'peut_gerer' => $this->peutGererSansReponse(),
         ]);
     }

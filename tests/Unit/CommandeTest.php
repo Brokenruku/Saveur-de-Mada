@@ -94,6 +94,70 @@ final class CommandeTest extends TestCase
         self::assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM lignes_commande')->fetchColumn());
     }
 
+    public function testOrderListFiltersByStatusAndSortsByDate(): void
+    {
+        $premiere = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        $deuxieme = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        $troisieme = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($premiere);
+        self::assertNotNull($deuxieme);
+        self::assertNotNull($troisieme);
+
+        $this->db->runQuery(
+            "UPDATE commandes SET statut = 'confirmed', commande_le = '2026-12-03 10:00:00' WHERE id = ?",
+            [$premiere]
+        );
+        $this->db->runQuery(
+            "UPDATE commandes SET statut = 'completed', commande_le = '2026-12-01 10:00:00' WHERE id = ?",
+            [$deuxieme]
+        );
+        $this->db->runQuery(
+            "UPDATE commandes SET statut = 'confirmed', commande_le = '2026-12-02 10:00:00' WHERE id = ?",
+            [$troisieme]
+        );
+
+        self::assertSame(
+            [$troisieme, $premiere],
+            array_column($this->commandes->lister('confirmed', 'date_asc'), 'id')
+        );
+        self::assertSame(
+            [$premiere, $troisieme],
+            array_column($this->commandes->lister('confirmed', 'date_desc'), 'id')
+        );
+        self::assertSame(
+            [$premiere, $troisieme, $deuxieme],
+            array_column($this->commandes->lister('invalide', 'invalide'), 'id')
+        );
+    }
+
+    public function testListControllerAppliesStatusAndDateQueryParameters(): void
+    {
+        $premiere = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        $deuxieme = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($premiere);
+        self::assertNotNull($deuxieme);
+        $this->db->runQuery(
+            "UPDATE commandes SET statut = 'confirmed', commande_le = '2026-12-01 10:00:00' WHERE id = ?",
+            [$premiere]
+        );
+        $this->db->runQuery(
+            "UPDATE commandes SET statut = 'completed', commande_le = '2026-12-02 10:00:00' WHERE id = ?",
+            [$deuxieme]
+        );
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([], ['render'], ['statut' => 'confirmed', 'tri' => 'date_asc']);
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/liste',
+            self::callback(static function (array $data) use ($premiere): bool {
+                return $data['statut'] === 'confirmed'
+                    && $data['tri'] === 'date_asc'
+                    && array_column($data['commandes'], 'id') === [$premiere];
+            })
+        );
+
+        $controller->liste();
+    }
+
     public function testControllerCreatesOrderMergingDuplicateProducts(): void
     {
         $this->session->set('utilisateur_id', 1);
@@ -266,7 +330,12 @@ final class CommandeTest extends TestCase
         $this->session->set('utilisateur_id', 1);
         $controller = $this->controleur([], ['halt', 'render']);
         $this->app->expects(self::once())->method('halt')->with(403);
-        $this->app->expects(self::once())->method('render')->with('commandes/liste');
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/liste',
+            self::callback(static function (array $data): bool {
+                return isset($data['commandes'], $data['statut'], $data['tri'], $data['peut_gerer']);
+            })
+        );
         $controller->formulaireCreation();
         $controller->liste();
     }
@@ -277,11 +346,13 @@ final class CommandeTest extends TestCase
     /**
      * @param array<string,mixed> $data
      * @param list<string> $methodes
+     * @param array<string,mixed> $query
      */
-    private function controleur(array $data, array $methodes): CommandeController
+    private function controleur(array $data, array $methodes, array $query = []): CommandeController
     {
         $request = new Request();
         $request->data->setData($data);
+        $request->query->setData($query);
         $this->app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
             ->addMethods(array_values(array_unique(array_merge($methodes, ['request']))))->getMock();
         $this->app->method('request')->willReturn($request);
