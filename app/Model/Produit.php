@@ -19,14 +19,20 @@ final class Produit extends ActiveRecord
     }
 
     /** @return list<array{nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> */
-    public function lister(?int $limite = null, int $decalage = 0, string $recherche = ''): array
+    public function lister(
+        ?int $limite = null,
+        int $decalage = 0,
+        string $recherche = '',
+        ?int $categorieId = null,
+        string $tri = 'nom_asc'
+    ): array
     {
-        $filtre = $this->filtreRecherche($recherche);
+        $filtre = $this->filtreRecherche($recherche, $categorieId);
         $sql = 'SELECT p.nom, c.nom AS categorie, p.prix_ariary, p.libelle_unite, p.image
                 FROM produits p JOIN categories c ON c.id = p.id_categorie
                 WHERE p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL'
             . $filtre['sql']
-            . ' ORDER BY p.nom, p.id';
+            . ' ORDER BY ' . $this->clauseTri($tri);
         $parametres = $filtre['parametres'];
 
         if ($limite !== null) {
@@ -50,9 +56,9 @@ final class Produit extends ActiveRecord
         return $produits;
     }
 
-    public function compterActifs(string $recherche = ''): int
+    public function compterActifs(string $recherche = '', ?int $categorieId = null): int
     {
-        $filtre = $this->filtreRecherche($recherche);
+        $filtre = $this->filtreRecherche($recherche, $categorieId);
         $total = $this->db->runQuery(
             'SELECT COUNT(*)
              FROM produits p JOIN categories c ON c.id = p.id_categorie
@@ -64,20 +70,56 @@ final class Produit extends ActiveRecord
         return (int) $total;
     }
 
-    /**
-     * @return array{sql:string,parametres:list<string>}
-     */
-    private function filtreRecherche(string $recherche): array
+    /** @return list<array{id:int,nom:string}> */
+    public function categoriesActives(): array
     {
-        if ($recherche === '') {
-            return ['sql' => '', 'parametres' => []];
+        $lignes = $this->db->runQuery(
+            'SELECT id, nom FROM categories WHERE supprime_le IS NULL ORDER BY nom COLLATE NOCASE, id'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $categories = [];
+        foreach ($lignes as $ligne) {
+            $categories[] = ['id' => (int) $ligne['id'], 'nom' => (string) $ligne['nom']];
         }
 
-        $motif = '%' . $recherche . '%';
-        return [
-            'sql' => ' AND (p.nom LIKE ? COLLATE NOCASE OR c.nom LIKE ? COLLATE NOCASE
-                OR p.sku LIKE ? COLLATE NOCASE OR p.description LIKE ? COLLATE NOCASE)',
-            'parametres' => [$motif, $motif, $motif, $motif],
-        ];
+        return $categories;
+    }
+
+    /**
+     * @return array{sql:string,parametres:list<int|string>}
+     */
+    private function filtreRecherche(string $recherche, ?int $categorieId): array
+    {
+        $sql = '';
+        $parametres = [];
+
+        if ($categorieId !== null) {
+            $sql .= ' AND p.id_categorie = ?';
+            $parametres[] = $categorieId;
+        }
+
+        if ($recherche !== '') {
+            $motif = '%' . $recherche . '%';
+            $sql .= ' AND (p.nom LIKE ? COLLATE NOCASE OR c.nom LIKE ? COLLATE NOCASE
+                OR p.sku LIKE ? COLLATE NOCASE OR p.description LIKE ? COLLATE NOCASE)';
+            $parametres = array_merge($parametres, [$motif, $motif, $motif, $motif]);
+        }
+
+        return ['sql' => $sql, 'parametres' => $parametres];
+    }
+
+    private function clauseTri(string $tri): string
+    {
+        switch ($tri) {
+            case 'nom_desc':
+                return 'p.nom COLLATE NOCASE DESC, p.id DESC';
+            case 'prix_asc':
+                return 'p.prix_ariary ASC, p.nom COLLATE NOCASE, p.id';
+            case 'prix_desc':
+                return 'p.prix_ariary DESC, p.nom COLLATE NOCASE, p.id';
+            case 'nom_asc':
+            default:
+                return 'p.nom COLLATE NOCASE, p.id';
+        }
     }
 }

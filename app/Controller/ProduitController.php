@@ -22,8 +22,27 @@ final class ProduitController
 
     public function liste(): void
     {
+        $categories = $this->produits->categoriesActives();
+
         $valeurRecherche = $this->app->request()->query->__get('q');
         $recherche = is_string($valeurRecherche) ? trim($valeurRecherche) : '';
+
+        $valeurCategorie = $this->app->request()->query->__get('categorie');
+        $categorieDemandee = filter_var(
+            $valeurCategorie,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        $categorieId = $categorieDemandee === false ? null : (int) $categorieDemandee;
+        if ($categorieId !== null && !in_array($categorieId, array_column($categories, 'id'), true)) {
+            $categorieId = null;
+        }
+
+        $triDemande = $this->app->request()->query->__get('tri');
+        $trisAutorises = ['nom_asc', 'nom_desc', 'prix_asc', 'prix_desc'];
+        $tri = is_string($triDemande) && in_array($triDemande, $trisAutorises, true)
+            ? $triDemande
+            : 'nom_asc';
 
         $valeurPage = $this->app->request()->query->__get('page');
         $pageDemandee = filter_var($valeurPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -31,16 +50,25 @@ final class ProduitController
 
         $totalPages = max(
             1,
-            (int) ceil($this->produits->compterActifs($recherche) / self::PRODUITS_PAR_PAGE)
+            (int) ceil($this->produits->compterActifs($recherche, $categorieId) / self::PRODUITS_PAR_PAGE)
         );
         $page = min($pageDemandee, $totalPages);
         $decalage = ($page - 1) * self::PRODUITS_PAR_PAGE;
 
         $this->app->render('produits/liste', [
-            'produits' => $this->produits->lister(self::PRODUITS_PAR_PAGE, $decalage, $recherche),
+            'produits' => $this->produits->lister(
+                self::PRODUITS_PAR_PAGE,
+                $decalage,
+                $recherche,
+                $categorieId,
+                $tri
+            ),
             'page' => $page,
             'total_pages' => $totalPages,
             'recherche' => $recherche,
+            'categories' => $categories,
+            'categorie' => $categorieId,
+            'tri' => $tri,
         ]);
     }
 }
