@@ -1,6 +1,8 @@
 <?php
 /** @var string $base_url */
 /** @var bool $peut_gerer */
+/** @var bool $peut_changer_statut */
+/** @var string $csrf_statut */
 /** @var string $statut */
 /** @var string $tri */
 /** @var list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}> $commandes */
@@ -16,7 +18,7 @@ require __DIR__ . '/../layout/entete.php';
     <select id="statut" name="statut">
         <option value="tous"<?= $statut === 'tous' ? ' selected' : '' ?>>Tous les statuts</option>
         <option value="draft"<?= $statut === 'draft' ? ' selected' : '' ?>>Brouillon</option>
-        <option value="confirmed"<?= $statut === 'confirmed' ? ' selected' : '' ?>>Confirmée</option>
+        <option value="confirmed"<?= $statut === 'confirmed' ? ' selected' : '' ?>>Acceptée</option>
         <option value="completed"<?= $statut === 'completed' ? ' selected' : '' ?>>Terminée</option>
         <option value="cancelled"<?= $statut === 'cancelled' ? ' selected' : '' ?>>Annulée</option>
     </select>
@@ -35,15 +37,18 @@ require __DIR__ . '/../layout/entete.php';
     <p>Aucune commande ne correspond à ces critères.</p>
 <?php else: ?>
     <table>
-        <thead><tr><th>Référence</th><th>Client</th><th>Statut</th><th>Date</th><th>Total (Ar)</th></tr></thead>
+        <thead><tr><th>Référence</th><th>Client</th><th>Statut</th><th>Date</th><th>Total (Ar)</th><?php if ($peut_changer_statut ?? false): ?><th>Actions</th><?php endif; ?></tr></thead>
         <tbody>
         <?php foreach ($commandes as $commande): ?>
             <tr>
                 <td><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/<?= $commande['id'] ?>"><?= htmlspecialchars($commande['reference'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a></td>
                 <td><?= htmlspecialchars($commande['client'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
-                <td><?= htmlspecialchars($commande['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                <td><?= htmlspecialchars(\App\Model\Commande::LIBELLES_STATUTS[$commande['statut']] ?? $commande['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                 <td><?= htmlspecialchars($commande['commande_le'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                 <td><?= number_format($commande['total'], 0, ',', ' ') ?></td>
+                <?php if ($peut_changer_statut ?? false): ?>
+                    <td><?php require __DIR__ . '/actions_statut.php'; ?></td>
+                <?php endif; ?>
             </tr>
         <?php endforeach; ?>
         </tbody>

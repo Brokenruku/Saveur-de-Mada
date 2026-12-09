@@ -59,6 +59,8 @@ final class CommandeController
             'statut' => $statut,
             'tri' => $tri,
             'peut_gerer' => $this->peutGererSansReponse(),
+            'peut_changer_statut' => $this->peutChangerStatut(),
+            'csrf_statut' => $this->peutChangerStatut() ? $this->auth->jetonCsrf() : '',
         ]);
     }
 
@@ -80,7 +82,37 @@ final class CommandeController
         $this->app->render('commandes/detail', [
             'commande' => $commande,
             'lignes' => $this->commandes->lignes($commande['id']),
+            'peut_changer_statut' => $this->peutChangerStatut(),
+            'csrf_statut' => $this->peutChangerStatut() ? $this->auth->jetonCsrf() : '',
         ]);
+    }
+
+    /** @param string|int $id */
+    public function changerStatut($id): void
+    {
+        if ($this->utilisateurAutorise('commandes.changer_statut') === null || !$this->csrfValide()) {
+            return;
+        }
+
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $commande = $identifiant === false ? null : $this->commandes->trouverActive((int) $identifiant);
+        if ($commande === null) {
+            $this->app->response()->status(404);
+            $this->app->render('commandes/introuvable');
+            return;
+        }
+
+        $statut = $this->app->request()->data->__get('statut');
+        if (!is_string($statut) || !isset(Commande::TRANSITIONS[$commande['statut']][$statut])) {
+            $this->app->halt(422, 'Changement de statut impossible pour cette commande.');
+            return;
+        }
+        if (!$this->commandes->changerStatut($commande['id'], $commande['statut'], $statut)) {
+            $this->app->halt(409, 'La commande a changé. Actualise la page et réessaie.');
+            return;
+        }
+
+        $this->rediriger('commandes/' . $commande['id']);
     }
 
     public function formulaireCreation(): void
@@ -234,6 +266,12 @@ final class CommandeController
     {
         $utilisateur = $this->auth->utilisateur();
         return $utilisateur !== null && $this->autorisation->permet($utilisateur['role'], 'commandes.gerer');
+    }
+
+    private function peutChangerStatut(): bool
+    {
+        $utilisateur = $this->auth->utilisateur();
+        return $utilisateur !== null && $this->autorisation->permet($utilisateur['role'], 'commandes.changer_statut');
     }
 
     private function csrfValide(): bool

@@ -2,6 +2,8 @@
 /** @var string $base_url */
 /** @var array{id:int,reference:string,statut:string,commande_le:string,notes:?string,id_client:int,client:string,createur:string,total:int} $commande */
 /** @var list<array{nom_produit:string,libelle_unite:string,quantite:int,prix_unitaire_ariary:int,sous_total:int}> $lignes */
+/** @var bool $peut_changer_statut */
+/** @var string $csrf_statut */
 $titre = 'Détail de la commande';
 require __DIR__ . '/../layout/entete.php';
 ?>
@@ -10,7 +12,7 @@ require __DIR__ . '/../layout/entete.php';
     <dt>Client</dt>
     <dd><?= htmlspecialchars($commande['client'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd>
     <dt>Statut</dt>
-    <dd><?= htmlspecialchars($commande['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd>
+    <dd><?= htmlspecialchars(\App\Model\Commande::LIBELLES_STATUTS[$commande['statut']] ?? $commande['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd>
     <dt>Date</dt>
     <dd><?= htmlspecialchars($commande['commande_le'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd>
     <dt>Créée par</dt>
@@ -33,5 +35,8 @@ require __DIR__ . '/../layout/entete.php';
     </tbody>
 </table>
 <p><strong>Total : <?= number_format($commande['total'], 0, ',', ' ') ?> Ar</strong></p>
+<?php if ($peut_changer_statut ?? false): ?>
+    <?php require __DIR__ . '/actions_statut.php'; ?>
+<?php endif; ?>
 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Retour à la liste</a></p>
 <?php require __DIR__ . '/../layout/pied.php'; ?>

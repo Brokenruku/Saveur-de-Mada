@@ -94,6 +94,115 @@ final class CommandeTest extends TestCase
         self::assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM lignes_commande')->fetchColumn());
     }
 
+    /** @dataProvider transitionsStatut */
+    public function testStatusTransitionsAreEnforced(string $depart, string $cible, bool $autorisee): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        $this->db->runQuery('UPDATE commandes SET statut = ? WHERE id = ?', [$depart, $id]);
+
+        self::assertSame($autorisee, $this->commandes->changerStatut($id, $depart, $cible));
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame($autorisee ? $cible : $depart, $commande['statut']);
+    }
+
+    /** @return array<string,array{string,string,bool}> */
+    public static function transitionsStatut(): array
+    {
+        return [
+            'accepter brouillon' => ['draft', 'confirmed', true],
+            'annuler brouillon' => ['draft', 'cancelled', true],
+            'terminer acceptée' => ['confirmed', 'completed', true],
+            'annuler acceptée' => ['confirmed', 'cancelled', true],
+            'terminer brouillon' => ['draft', 'completed', false],
+            'réaccepter' => ['confirmed', 'confirmed', false],
+            'annuler terminée' => ['completed', 'cancelled', false],
+            'réactiver annulée' => ['cancelled', 'confirmed', false],
+            'statut invalide' => ['draft', 'invalide', false],
+        ];
+    }
+
+    public function testStatusUpdateRejectsStaleAndDeletedOrders(): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        self::assertTrue($this->commandes->changerStatut($id, 'draft', 'confirmed'));
+        self::assertFalse($this->commandes->changerStatut($id, 'draft', 'cancelled'));
+        $this->db->runQuery('UPDATE commandes SET supprime_le = CURRENT_TIMESTAMP WHERE id = ?', [$id]);
+        self::assertFalse($this->commandes->changerStatut($id, 'confirmed', 'completed'));
+    }
+
+    public function testManagerCanChangeStatusAndSeeAvailableActions(): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        $this->db->exec('UPDATE utilisateurs SET id_role = 2 WHERE id = 1');
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'statut' => 'confirmed',
+        ], ['response']);
+        $reponse = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $reponse->expects(self::once())->method('status')->with(303);
+        $reponse->expects(self::once())->method('header')->with('Location', '/commandes/' . $id);
+        $this->app->method('response')->willReturn($reponse);
+        $controller->changerStatut((string) $id);
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame('confirmed', $commande['statut']);
+
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', true);
+        $view->set('peut_consulter_commandes', true);
+        $view->set('est_connecte', true);
+        $view->set('csrf_deconnexion', '');
+        $data = [
+            'base_url' => '/', 'commande' => $commande, 'lignes' => $this->commandes->lignes($id),
+            'peut_changer_statut' => true, 'csrf_statut' => 'jeton',
+        ];
+        $html = $view->fetch('commandes/detail', $data);
+        self::assertStringContainsString('Acceptée', $html);
+        self::assertStringContainsString('value="completed">Terminer', $html);
+        self::assertStringContainsString('value="cancelled">Annuler', $html);
+        self::assertStringNotContainsString('value="confirmed">Accepter', $html);
+        $data['peut_changer_statut'] = false;
+        self::assertStringNotContainsString('/statut', $view->fetch('commandes/detail', $data));
+    }
+
+    public function testStatusEndpointRejectsUnauthorizedCsrfAndInvalidTransition(): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'statut' => 'confirmed',
+        ], ['halt']);
+        $this->app->expects(self::once())->method('halt')->with(403, 'Accès interdit.');
+        $controller->changerStatut((string) $id);
+
+        $this->db->exec('UPDATE utilisateurs SET id_role = 3 WHERE id = 1');
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'statut' => 'confirmed',
+        ], ['halt']);
+        $this->app->expects(self::once())->method('halt')->with(403, 'Accès interdit.');
+        $controller->changerStatut((string) $id);
+
+        $this->db->exec('UPDATE utilisateurs SET id_role = 2 WHERE id = 1');
+        $controller = $this->controleur(['csrf' => 'invalide', 'statut' => 'confirmed'], ['halt']);
+        $this->app->expects(self::once())->method('halt')->with(403, 'Formulaire expiré ou invalide.');
+        $controller->changerStatut((string) $id);
+
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'statut' => 'completed',
+        ], ['halt']);
+        $this->app->expects(self::once())->method('halt')->with(422, 'Changement de statut impossible pour cette commande.');
+        $controller->changerStatut((string) $id);
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame('draft', $commande['statut']);
+    }
+
     public function testOrderListFiltersByStatusAndSortsByDate(): void
     {
         $premiere = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);

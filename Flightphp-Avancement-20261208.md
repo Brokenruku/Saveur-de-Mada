@@ -73,10 +73,12 @@ Un produit appartient à une catégorie. Prix et stock sont des entiers positifs
 | Création d'une commande avec plusieurs lignes | [x] | 08/12/2026 | ETU 2 |
 | Prix unitaire copié dans la ligne (`unit_price`) | [x] | 08/12/2026 | ETU 1 |
 | Total de la commande recalculé à chaque modification des lignes | [x] | 08/12/2026 | ETU 1 |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 09/12/2026 | ETU 1 |
 | Liste et détail d'une commande avec le client et les lignes | [x] | 08/12/2026 | ETU 1 |
 | Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Annulation d'une commande par le gestionnaire | [x] | 09/12/2026 | ETU 1 |
+
+Le gestionnaire peut accepter ou annuler un brouillon, puis terminer ou annuler une commande acceptée. Une commande terminée ou annulée ne change plus. En base : `confirmed` = acceptée et `completed` = terminée.
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 

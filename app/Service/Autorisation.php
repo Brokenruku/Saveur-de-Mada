@@ -14,6 +14,7 @@ final class Autorisation
         'clients.gerer' => ['user', 'manager'],
         'commandes.consulter' => ['user', 'manager', 'admin'],
         'commandes.gerer' => ['user', 'manager'],
+        'commandes.changer_statut' => ['manager'],
         'produits.consulter' => ['visiteur', 'user', 'manager', 'admin'],
         'produits.gerer' => ['manager'],
         'categories.consulter' => ['user', 'manager', 'admin'],

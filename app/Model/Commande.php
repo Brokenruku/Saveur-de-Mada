@@ -11,6 +11,16 @@ use PDO;
 final class Commande extends ActiveRecord
 {
     public const STATUTS = ['draft', 'confirmed', 'completed', 'cancelled'];
+    public const LIBELLES_STATUTS = [
+        'draft' => 'Brouillon',
+        'confirmed' => 'Acceptée',
+        'completed' => 'Terminée',
+        'cancelled' => 'Annulée',
+    ];
+    public const TRANSITIONS = [
+        'draft' => ['confirmed' => 'Accepter', 'cancelled' => 'Annuler'],
+        'confirmed' => ['completed' => 'Terminer', 'cancelled' => 'Annuler'],
+    ];
 
     private SimplePdo $db;
 
@@ -18,6 +28,19 @@ final class Commande extends ActiveRecord
     {
         parent::__construct($db, 'commandes');
         $this->db = $db;
+    }
+
+    public function changerStatut(int $id, string $ancienStatut, string $nouveauStatut): bool
+    {
+        if (!isset(self::TRANSITIONS[$ancienStatut][$nouveauStatut])) {
+            return false;
+        }
+
+        return $this->db->runQuery(
+            'UPDATE commandes SET statut = ?, modifie_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND statut = ? AND supprime_le IS NULL',
+            [$nouveauStatut, $id, $ancienStatut]
+        )->rowCount() === 1;
     }
 
     /**
