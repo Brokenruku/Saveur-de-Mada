@@ -12,7 +12,7 @@ use flight\Engine;
 
 final class ProduitController
 {
-    private const PRODUITS_PAR_PAGE = 5;
+    private const PRODUITS_PAR_PAGE = 6;
 
     private Engine $app;
     private Produit $produits;

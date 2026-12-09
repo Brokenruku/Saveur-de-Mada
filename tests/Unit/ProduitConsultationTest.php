@@ -90,6 +90,8 @@ final class ProduitConsultationTest extends TestCase
         self::assertStringContainsString('/boutique/assets/images/poivre-noir-en-grains.png', $html);
         self::assertStringContainsString('/boutique/assets/images/clous-de-girofle.png', $html);
         self::assertStringContainsString('/boutique/produits/' . $produits[0]['id'], $html);
+        self::assertStringContainsString('href="/boutique/assets/css/catalogue.css"', $html);
+        self::assertSame(count($produits), substr_count($html, 'class="produit-card"'));
         self::assertStringContainsString('Poivre blanc', $html);
         self::assertStringNotContainsString('Poivre vert', $html);
         $this->db->runQuery('UPDATE produits SET nom = ?, image = ? WHERE sku = ?', ['<epice>', 'assets/images/"test".png', 'POIVRE-NOIR-100']);
@@ -104,6 +106,26 @@ final class ProduitConsultationTest extends TestCase
         $this->db->exec("UPDATE produits SET est_actif = 0 WHERE sku = 'POIVRE-NOIR-100'");
         $this->db->exec("UPDATE categories SET supprime_le = '2026-01-01' WHERE nom = 'Herbes'");
         self::assertCount(17, $this->produits->lister());
+    }
+
+    public function testCatalogueCardShowsPlaceholderWhenImageIsMissing(): void
+    {
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', false);
+        $view->set('est_connecte', false);
+        $view->set('csrf_deconnexion', '');
+        $html = $view->fetch('produits/liste', [
+            'base_url' => '/boutique/', 'page' => 1, 'total_pages' => 1,
+            'recherche' => '', 'categories' => [], 'categorie' => null,
+            'tri' => 'nom_asc', 'peut_gerer' => false,
+            'produits' => [[
+                'id' => 42, 'nom' => 'Vanille', 'categorie' => 'Épices',
+                'prix_ariary' => 15000, 'libelle_unite' => 'sachet', 'image' => null,
+            ]],
+        ]);
+        self::assertStringContainsString('Image à venir', $html);
+        self::assertStringContainsString('/boutique/produits/42', $html);
+        self::assertStringContainsString('15 000 Ar', $html);
     }
 
     public function testProductDetailsIncludeOnlyAvailableProducts(): void

@@ -5,6 +5,13 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: "Inter";
+    src: url("../fonts/inter.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
 body {
     display: flex;
     flex-direction: column;
@@ -16,20 +23,69 @@ body > main {
     flex: 1;
 }
 
-body:not(.auth-page) > header,
 body:not(.auth-page) > main {
     padding: 18px 24px;
 }
 
+body > header {
+    position: relative;
+    z-index: 1;
+    padding: 18px clamp(24px, 5vw, 72px);
+    background: #FBF9F6;
+    box-shadow: 0 5px 24px rgba(96, 48, 16, .10);
+    color: #603010;
+    font-family: "Inter", sans-serif;
+}
+
+body > header nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 26px;
+    max-width: 1440px;
+    margin: auto;
+}
+
+body > header nav a:not(.site-brand) {
+    color: #603010;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+body > header nav a:not(.site-brand):hover {
+    color: #2E5A44;
+    text-decoration: underline;
+}
+
+body > header nav form { margin: 0; }
+body > header nav button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #603010;
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+body > header a:focus-visible, body > header button:focus-visible {
+    outline: 3px solid #2E5A44;
+    outline-offset: 3px;
+}
+
 .site-brand {
     display: inline-block;
-    margin-right: 24px;
+    margin-right: auto;
     color: #603010;
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 20px;
     font-weight: 800;
     letter-spacing: -.04em;
     text-decoration: none;
+}
+
+@media (max-width: 700px) {
+    body > header nav .site-brand { width: 100%; }
 }
 
 body > footer {
