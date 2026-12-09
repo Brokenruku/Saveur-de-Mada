@@ -18,7 +18,7 @@ final class Produit extends ActiveRecord
         $this->db = $db;
     }
 
-    /** @return list<array{nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> */
+    /** @return list<array{id:int,nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> */
     public function lister(
         ?int $limite = null,
         int $decalage = 0,
@@ -28,7 +28,7 @@ final class Produit extends ActiveRecord
     ): array
     {
         $filtre = $this->filtreRecherche($recherche, $categorieId);
-        $sql = 'SELECT p.nom, c.nom AS categorie, p.prix_ariary, p.libelle_unite, p.image
+        $sql = 'SELECT p.id, p.nom, c.nom AS categorie, p.prix_ariary, p.libelle_unite, p.image
                 FROM produits p JOIN categories c ON c.id = p.id_categorie
                 WHERE p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL'
             . $filtre['sql']
@@ -46,6 +46,7 @@ final class Produit extends ActiveRecord
         $produits = [];
         foreach ($lignes as $ligne) {
             $produits[] = [
+                'id' => (int) $ligne['id'],
                 'nom' => (string) $ligne['nom'],
                 'categorie' => (string) $ligne['categorie'],
                 'prix_ariary' => (int) $ligne['prix_ariary'],
@@ -54,6 +55,36 @@ final class Produit extends ActiveRecord
             ];
         }
         return $produits;
+    }
+
+    /**
+     * @return array{id:int,sku:string,nom:string,categorie:string,description:?string,origine:?string,prix_ariary:int,libelle_unite:string,image:?string}|null
+     */
+    public function trouverActif(int $id): ?array
+    {
+        $ligne = $this->db->runQuery(
+            'SELECT p.id, p.sku, p.nom, c.nom AS categorie, p.description, p.origine,
+                    p.prix_ariary, p.libelle_unite, p.image
+             FROM produits p JOIN categories c ON c.id = p.id_categorie
+             WHERE p.id = ? AND p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL',
+            [$id]
+        )->fetch(PDO::FETCH_ASSOC);
+
+        if ($ligne === false) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $ligne['id'],
+            'sku' => (string) $ligne['sku'],
+            'nom' => (string) $ligne['nom'],
+            'categorie' => (string) $ligne['categorie'],
+            'description' => $ligne['description'] === null ? null : (string) $ligne['description'],
+            'origine' => $ligne['origine'] === null ? null : (string) $ligne['origine'],
+            'prix_ariary' => (int) $ligne['prix_ariary'],
+            'libelle_unite' => (string) $ligne['libelle_unite'],
+            'image' => $ligne['image'] === null ? null : (string) $ligne['image'],
+        ];
     }
 
     public function compterActifs(string $recherche = '', ?int $categorieId = null): int

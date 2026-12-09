@@ -6,7 +6,7 @@
 /** @var list<array{id:int,nom:string}> $categories */
 /** @var int|null $categorie */
 /** @var string $tri */
-/** @var list<array{nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> $produits */
+/** @var list<array{id:int,nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> $produits */
 $titre = 'Accueil';
 $parametresPagination = [];
 if ($recherche !== '') {

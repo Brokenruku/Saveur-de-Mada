@@ -20,6 +20,7 @@ use flight\net\Router;
 $router->group('', function (Router $router) use ($config) {
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/', [ProduitController::class, 'liste']);
+        $router->get('/produits/@id:[0-9]+', [ProduitController::class, 'detail']);
         $router->get('/inscription', [AuthentificationController::class, 'formulaireInscription']);
         $router->post('/inscription', [AuthentificationController::class, 'inscription']);
         $router->get('/connexion', [AuthentificationController::class, 'formulaireConnexion']);

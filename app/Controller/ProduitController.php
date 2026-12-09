@@ -71,4 +71,19 @@ final class ProduitController
             'tri' => $tri,
         ]);
     }
+
+    /** @param string|int $id */
+    public function detail($id): void
+    {
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $produit = $identifiant === false ? null : $this->produits->trouverActif((int) $identifiant);
+
+        if ($produit === null) {
+            $this->app->response()->status(404);
+            $this->app->render('produits/introuvable');
+            return;
+        }
+
+        $this->app->render('produits/detail', ['produit' => $produit]);
+    }
 }

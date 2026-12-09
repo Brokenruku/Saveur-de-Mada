@@ -11,6 +11,7 @@ use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Request;
+use flight\net\Response;
 use flight\template\View;
 use PHPUnit\Framework\TestCase;
 
@@ -61,6 +62,7 @@ final class ProduitConsultationTest extends TestCase
         ]);
         self::assertStringContainsString('/boutique/assets/images/poivre-noir-en-grains.png', $html);
         self::assertStringContainsString('/boutique/assets/images/clous-de-girofle.png', $html);
+        self::assertStringContainsString('/boutique/produits/' . $produits[0]['id'], $html);
         self::assertStringContainsString('Poivre blanc', $html);
         self::assertStringNotContainsString('Poivre vert', $html);
         $this->db->runQuery('UPDATE produits SET nom = ?, image = ? WHERE sku = ?', ['<epice>', 'assets/images/"test".png', 'POIVRE-NOIR-100']);
@@ -75,6 +77,51 @@ final class ProduitConsultationTest extends TestCase
         $this->db->exec("UPDATE produits SET est_actif = 0 WHERE sku = 'POIVRE-NOIR-100'");
         $this->db->exec("UPDATE categories SET supprime_le = '2026-01-01' WHERE nom = 'Herbes'");
         self::assertCount(17, $this->produits->lister());
+    }
+
+    public function testProductDetailsIncludeOnlyAvailableProducts(): void
+    {
+        $id = (int) $this->db->runQuery(
+            'SELECT id FROM produits WHERE sku = ?',
+            ['POIVRE-NOIR-100']
+        )->fetchColumn();
+
+        $produit = $this->produits->trouverActif($id);
+        self::assertNotNull($produit);
+        self::assertSame('Poivre noir en grains', $produit['nom']);
+        self::assertSame('Poivres', $produit['categorie']);
+        self::assertSame('POIVRE-NOIR-100', $produit['sku']);
+        self::assertNull($this->produits->trouverActif(999));
+
+        $this->db->runQuery('UPDATE produits SET est_actif = 0 WHERE id = ?', [$id]);
+        self::assertNull($this->produits->trouverActif($id));
+    }
+
+    public function testProductDetailViewEscapesProductContent(): void
+    {
+        $id = (int) $this->db->runQuery(
+            'SELECT id FROM produits WHERE sku = ?',
+            ['POIVRE-NOIR-100']
+        )->fetchColumn();
+        $this->db->runQuery(
+            'UPDATE produits SET description = ?, origine = ? WHERE id = ?',
+            ['<script>alert("x")</script>', 'Madagascar & environs', $id]
+        );
+        $produit = $this->produits->trouverActif($id);
+        self::assertNotNull($produit);
+
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', false);
+        $view->set('est_connecte', false);
+        $view->set('csrf_deconnexion', '');
+        $html = $view->fetch('produits/detail', [
+            'base_url' => '/boutique/',
+            'produit' => $produit,
+        ]);
+
+        self::assertStringContainsString('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;', $html);
+        self::assertStringNotContainsString('<script>', $html);
+        self::assertStringContainsString('Madagascar &amp; environs', $html);
     }
 
     public function testProductPagesUseLimitAndOffset(): void
@@ -202,5 +249,36 @@ final class ProduitConsultationTest extends TestCase
         );
 
         (new ProduitController($app, $this->produits))->liste();
+    }
+
+    public function testControllerRendersProductDetail(): void
+    {
+        $id = (int) $this->db->runQuery(
+            'SELECT id FROM produits WHERE sku = ?',
+            ['POIVRE-NOIR-100']
+        )->fetchColumn();
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['render'])->getMock();
+        $app->expects(self::once())->method('render')->with(
+            'produits/detail',
+            self::callback(static function (array $data): bool {
+                return $data['produit']['sku'] === 'POIVRE-NOIR-100';
+            })
+        );
+
+        (new ProduitController($app, $this->produits))->detail($id);
+    }
+
+    public function testUnavailableProductDetailReturns404(): void
+    {
+        $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status'])->getMock();
+        $response->expects(self::once())->method('status')->with(404);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['response', 'render'])->getMock();
+        $app->method('response')->willReturn($response);
+        $app->expects(self::once())->method('render')->with('produits/introuvable');
+
+        (new ProduitController($app, $this->produits))->detail('999');
     }
 }
