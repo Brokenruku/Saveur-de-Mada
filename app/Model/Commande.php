@@ -10,6 +10,8 @@ use PDO;
 
 final class Commande extends ActiveRecord
 {
+    public const STATUTS = ['draft', 'confirmed', 'completed', 'cancelled'];
+
     private SimplePdo $db;
 
     public function __construct(SimplePdo $db)
@@ -90,18 +92,29 @@ final class Commande extends ActiveRecord
         }
     }
 
-    /** @return list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}> */
-    public function lister(): array
+    /**
+     * @return list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}>
+     */
+    public function lister(string $statut = 'tous', string $tri = 'date_desc'): array
     {
+        $parametres = [];
+        $filtreStatut = '';
+        if (in_array($statut, self::STATUTS, true)) {
+            $filtreStatut = ' AND c.statut = ?';
+            $parametres[] = $statut;
+        }
+
+        $ordre = $tri === 'date_asc' ? 'c.commande_le ASC, c.id ASC' : 'c.commande_le DESC, c.id DESC';
         $lignes = $this->db->runQuery(
             'SELECT c.id, c.reference, c.statut, c.commande_le, cl.nom AS client,
                     COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS total
              FROM commandes c
              JOIN clients cl ON cl.id = c.id_client
              LEFT JOIN lignes_commande l ON l.id_commande = c.id
-             WHERE c.supprime_le IS NULL
+             WHERE c.supprime_le IS NULL' . $filtreStatut . '
              GROUP BY c.id
-             ORDER BY c.commande_le DESC, c.id DESC'
+             ORDER BY ' . $ordre,
+            $parametres
         )->fetchAll(PDO::FETCH_ASSOC);
 
         $commandes = [];
