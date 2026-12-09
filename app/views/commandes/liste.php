@@ -5,8 +5,19 @@
 /** @var string $csrf_statut */
 /** @var string $statut */
 /** @var string $tri */
+/** @var int $page */
+/** @var int $total_pages */
+/** @var int $total_commandes */
 /** @var list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}> $commandes */
 $titre = 'Commandes';
+$parametresPagination = [];
+if ($statut !== 'tous') {
+    $parametresPagination[] = 'statut=' . rawurlencode($statut);
+}
+if ($tri !== 'date_desc') {
+    $parametresPagination[] = 'tri=' . rawurlencode($tri);
+}
+$suffixePagination = $parametresPagination === [] ? '' : '&amp;' . implode('&amp;', $parametresPagination);
 require __DIR__ . '/../layout/entete.php';
 ?>
 <h1>Commandes</h1>
@@ -33,6 +44,7 @@ require __DIR__ . '/../layout/entete.php';
         <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Effacer les filtres</a>
     <?php endif; ?>
 </form>
+<p><?= $total_commandes ?> commande<?= $total_commandes > 1 ? 's' : '' ?></p>
 <?php if ($commandes === []): ?>
     <p>Aucune commande ne correspond à ces critères.</p>
 <?php else: ?>
@@ -53,5 +65,16 @@ require __DIR__ . '/../layout/entete.php';
         <?php endforeach; ?>
         </tbody>
     </table>
+<?php endif; ?>
+<?php if ($total_pages > 1): ?>
+    <nav aria-label="Pagination des commandes">
+        <?php if ($page > 1): ?>
+            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes?page=<?= $page - 1 ?><?= $suffixePagination ?>">Précédent</a>
+        <?php endif; ?>
+        <span>Page <?= $page ?> sur <?= $total_pages ?></span>
+        <?php if ($page < $total_pages): ?>
+            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes?page=<?= $page + 1 ?><?= $suffixePagination ?>">Suivant</a>
+        <?php endif; ?>
+    </nav>
 <?php endif; ?>
 <?php require __DIR__ . '/../layout/pied.php'; ?>

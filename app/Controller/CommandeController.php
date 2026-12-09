@@ -14,6 +14,7 @@ use flight\Engine;
 final class CommandeController
 {
     private const QUANTITE_MAX = 1000;
+    private const COMMANDES_PAR_PAGE = 10;
 
     private Engine $app;
     private Commande $commandes;
@@ -54,10 +55,26 @@ final class CommandeController
             ? $valeurTri
             : 'date_desc';
 
+        $valeurPage = $query->__get('page');
+        $pageDemandee = filter_var($valeurPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $pageDemandee = $pageDemandee === false ? 1 : (int) $pageDemandee;
+        $totalCommandes = $this->commandes->compterActives($statut);
+        $totalPages = max(1, (int) ceil($totalCommandes / self::COMMANDES_PAR_PAGE));
+        $page = min($pageDemandee, $totalPages);
+        $decalage = ($page - 1) * self::COMMANDES_PAR_PAGE;
+
         $this->app->render('commandes/liste', [
-            'commandes' => $this->commandes->lister($statut, $tri),
+            'commandes' => $this->commandes->lister(
+                $statut,
+                $tri,
+                self::COMMANDES_PAR_PAGE,
+                $decalage
+            ),
             'statut' => $statut,
             'tri' => $tri,
+            'page' => $page,
+            'total_pages' => $totalPages,
+            'total_commandes' => $totalCommandes,
             'peut_gerer' => $this->peutGererSansReponse(),
             'peut_changer_statut' => $this->peutChangerStatut(),
             'csrf_statut' => $this->peutChangerStatut() ? $this->auth->jetonCsrf() : '',

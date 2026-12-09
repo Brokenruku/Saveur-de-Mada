@@ -267,6 +267,58 @@ final class CommandeTest extends TestCase
         $controller->liste();
     }
 
+    public function testCommandListPaginatesAndKeepsFiltersInNavigationLinks(): void
+    {
+        $ids = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $this->db->runQuery(
+                'INSERT INTO commandes (reference, id_client, cree_par, statut, commande_le)
+                 VALUES (?, 1, 1, ?, ?)',
+                [sprintf('PAGE-%02d', $i), 'confirmed', sprintf('2026-12-%02d 10:00:00', $i)]
+            );
+            $ids[] = (int) $this->db->lastInsertId();
+        }
+        $this->db->runQuery(
+            'INSERT INTO commandes (reference, id_client, cree_par, statut, commande_le)
+             VALUES (?, 1, 1, ?, ?)',
+            ['PAGE-CANCELLED', 'cancelled', '2026-12-13 10:00:00']
+        );
+
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur(
+            [],
+            ['render'],
+            ['statut' => 'confirmed', 'tri' => 'date_asc', 'page' => '900']
+        );
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/liste',
+            self::callback(function (array $data) use ($ids): bool {
+                self::assertSame(2, $data['page']);
+                self::assertSame(2, $data['total_pages']);
+                self::assertSame(12, $data['total_commandes']);
+                self::assertSame([$ids[10], $ids[11]], array_column($data['commandes'], 'id'));
+
+                $view = new View(dirname(__DIR__, 2) . '/app/views');
+                $view->set('peut_consulter_clients', false);
+                $view->set('peut_consulter_commandes', true);
+                $view->set('est_connecte', true);
+                $view->set('csrf_deconnexion', '');
+                $html = $view->fetch('commandes/liste', array_merge([
+                    'base_url' => '/',
+                ], $data));
+
+                self::assertStringContainsString('Page 2 sur 2', $html);
+                self::assertStringContainsString(
+                    'commandes?page=1&amp;statut=confirmed&amp;tri=date_asc',
+                    $html
+                );
+                return true;
+            })
+        );
+
+        $controller->liste();
+    }
+
     public function testControllerCreatesOrderMergingDuplicateProducts(): void
     {
         $this->session->set('utilisateur_id', 1);

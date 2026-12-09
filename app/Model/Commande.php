@@ -118,25 +118,32 @@ final class Commande extends ActiveRecord
     /**
      * @return list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}>
      */
-    public function lister(string $statut = 'tous', string $tri = 'date_desc'): array
+    public function lister(
+        string $statut = 'tous',
+        string $tri = 'date_desc',
+        ?int $limite = null,
+        int $decalage = 0
+    ): array
     {
-        $parametres = [];
-        $filtreStatut = '';
-        if (in_array($statut, self::STATUTS, true)) {
-            $filtreStatut = ' AND c.statut = ?';
-            $parametres[] = $statut;
+        $filtre = $this->filtreStatut($statut);
+        $ordre = $tri === 'date_asc' ? 'c.commande_le ASC, c.id ASC' : 'c.commande_le DESC, c.id DESC';
+        $sql = 'SELECT c.id, c.reference, c.statut, c.commande_le, cl.nom AS client,
+                       COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS total
+                FROM commandes c
+                JOIN clients cl ON cl.id = c.id_client
+                LEFT JOIN lignes_commande l ON l.id_commande = c.id
+                WHERE c.supprime_le IS NULL' . $filtre['sql'] . '
+                GROUP BY c.id
+                ORDER BY ' . $ordre;
+        $parametres = $filtre['parametres'];
+        if ($limite !== null) {
+            $sql .= ' LIMIT ? OFFSET ?';
+            $parametres[] = $limite;
+            $parametres[] = $decalage;
         }
 
-        $ordre = $tri === 'date_asc' ? 'c.commande_le ASC, c.id ASC' : 'c.commande_le DESC, c.id DESC';
         $lignes = $this->db->runQuery(
-            'SELECT c.id, c.reference, c.statut, c.commande_le, cl.nom AS client,
-                    COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS total
-             FROM commandes c
-             JOIN clients cl ON cl.id = c.id_client
-             LEFT JOIN lignes_commande l ON l.id_commande = c.id
-             WHERE c.supprime_le IS NULL' . $filtreStatut . '
-             GROUP BY c.id
-             ORDER BY ' . $ordre,
+            $sql,
             $parametres
         )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -152,6 +159,29 @@ final class Commande extends ActiveRecord
             ];
         }
         return $commandes;
+    }
+
+    public function compterActives(string $statut = 'tous'): int
+    {
+        $filtre = $this->filtreStatut($statut);
+        $total = $this->db->runQuery(
+            'SELECT COUNT(*) FROM commandes c WHERE c.supprime_le IS NULL' . $filtre['sql'],
+            $filtre['parametres']
+        )->fetchColumn();
+
+        return (int) $total;
+    }
+
+    /**
+     * @return array{sql:string,parametres:list<string>}
+     */
+    private function filtreStatut(string $statut): array
+    {
+        if (!in_array($statut, self::STATUTS, true)) {
+            return ['sql' => '', 'parametres' => []];
+        }
+
+        return ['sql' => ' AND c.statut = ?', 'parametres' => [$statut]];
     }
 
     /** @return array{id:int,reference:string,statut:string,commande_le:string,notes:?string,id_client:int,client:string,createur:string,total:int}|null */
