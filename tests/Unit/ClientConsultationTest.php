@@ -198,6 +198,9 @@ final class ClientConsultationTest extends TestCase
         foreach ([$connexion, $liste] as $html) {
             self::assertMatchesRegularExpression('/<header>.*<\/header>\s*<main>.*<\/main>\s*<footer>/s', $html);
             self::assertStringContainsString('href="/boutique/"', $html);
+            self::assertStringContainsString('class="site-brand" href="/boutique/">Saveur de Mada</a>', $html);
+            self::assertStringContainsString('© 2026 · ETU004064 - ETU004078', $html);
+            self::assertStringContainsString('href="/boutique/assets/css/layout.css"', $html);
         }
     }
 

@@ -1,0 +1,41 @@
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("../fonts/plus-jakarta-sans.ttf") format("truetype");
+    font-weight: 200 800;
+    font-display: swap;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+}
+
+body > main {
+    flex: 1;
+}
+
+body:not(.auth-page) > header,
+body:not(.auth-page) > main {
+    padding: 18px 24px;
+}
+
+.site-brand {
+    display: inline-block;
+    margin-right: 24px;
+    color: #603010;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.04em;
+    text-decoration: none;
+}
+
+body > footer {
+    padding: 22px 24px;
+    background: #EDE6DD;
+    color: #603010;
+    font-family: sans-serif;
+    font-size: 12px;
+}

@@ -5,13 +5,6 @@
     font-display: swap;
 }
 
-@font-face {
-    font-family: "Plus Jakarta Sans";
-    src: url("../fonts/plus-jakarta-sans.ttf") format("truetype");
-    font-weight: 200 800;
-    font-display: swap;
-}
-
 .auth-page {
     margin: 0;
     color: #603010;
@@ -42,10 +35,10 @@
     font-size: 13px;
     text-decoration: none;
 }
-.auth-page > header nav a:first-child {
+.auth-page > header nav a.site-brand {
     margin-right: auto;
     font-family: "Plus Jakarta Sans", sans-serif;
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 800;
 }
 .auth-page > header nav form { margin: 0; }
@@ -200,5 +193,5 @@
     .auth-story h2 { max-width: 420px; margin: 0 0 12px; font-size: 32px; }
     .auth-story-image { min-height: 130px; margin-top: 24px; border-radius: 70px 70px 10px 10px; }
     .auth-content { padding: 36px 26px; }
-    .auth-page > header nav a:first-child { width: 100%; }
+    .auth-page > header nav a.site-brand { width: 100%; }
 }
