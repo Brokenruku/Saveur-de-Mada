@@ -15,6 +15,7 @@ use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\net\Request;
 use flight\net\Response;
 use flight\Session;
 use flight\template\View;
@@ -86,6 +87,35 @@ final class ClientConsultationTest extends TestCase
         self::assertSame('Notes', $client['notes']);
     }
 
+    public function testClientSearchFiltersSortingAndPagination(): void
+    {
+        $this->db->exec("INSERT INTO clients (id, nom, email, telephone, adresse, cree_le, supprime_le) VALUES
+            (1, 'Zara', 'zara@example.test', '0340000001', 'Antananarivo', '2026-01-03', NULL),
+            (2, 'Alice', NULL, NULL, 'Toamasina', '2026-01-01', NULL),
+            (3, 'Benoit', 'benoit@example.test', NULL, 'Fianarantsoa', '2026-01-02', NULL),
+            (4, 'Supprime', 'gone@example.test', '0340000004', 'Antananarivo', '2026-01-04', '2026-01-05')");
+
+        self::assertSame(['Alice'], array_column($this->clients->lister(10, 0, 'toamasina'), 'nom'));
+        self::assertSame(
+            ['Benoit', 'Zara'],
+            array_column($this->clients->lister(10, 0, '', 'avec', 'tous'), 'nom')
+        );
+        self::assertSame(
+            ['Benoit'],
+            array_column($this->clients->lister(10, 0, '', 'avec', 'sans'), 'nom')
+        );
+        self::assertSame(
+            ['Zara', 'Benoit', 'Alice'],
+            array_column($this->clients->lister(10, 0, '', 'tous', 'tous', 'nom_desc'), 'nom')
+        );
+        self::assertSame(
+            ['Zara', 'Benoit'],
+            array_column($this->clients->lister(2, 0, '', 'tous', 'tous', 'date_desc'), 'nom')
+        );
+        self::assertSame(1, $this->clients->compterActifs('toamasina'));
+        self::assertSame(1, $this->clients->compterActifs('', 'avec', 'sans'));
+    }
+
     public function testManagerCanOpenClientCreationForm(): void
     {
         $this->connecter(2);
@@ -155,6 +185,8 @@ final class ClientConsultationTest extends TestCase
         ]);
         $liste = $view->fetch('clients/liste', [
             'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
+            'page' => 1, 'total_pages' => 1, 'total_clients' => 0, 'recherche' => '',
+            'filtre_email' => 'tous', 'filtre_telephone' => 'tous', 'tri' => 'nom_asc',
         ]);
 
         self::assertStringContainsString('<title>Connexion — Saveur de Mada</title>', $connexion);
@@ -171,11 +203,17 @@ final class ClientConsultationTest extends TestCase
         $this->connecter($roleId);
         $this->db->exec("INSERT INTO clients (id, nom) VALUES (10, 'Client test')");
 
+        $request = new Request();
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
-            ->addMethods(['render'])->getMock();
+            ->addMethods(['render', 'request'])->getMock();
+        $app->method('request')->willReturn($request);
         $app->expects(self::exactly(2))->method('render')->withConsecutive(
             ['clients/liste', self::callback(static function (array $data): bool {
-                return count($data['clients']) === 1 && $data['clients'][0]['nom'] === 'Client test';
+                return count($data['clients']) === 1
+                    && $data['clients'][0]['nom'] === 'Client test'
+                    && $data['page'] === 1
+                    && $data['total_pages'] === 1
+                    && $data['total_clients'] === 1;
             })],
             ['clients/detail', self::callback(static function (array $data): bool {
                 return $data['client']['id'] === 10;
@@ -184,6 +222,77 @@ final class ClientConsultationTest extends TestCase
         $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
         $controller->liste();
         $controller->detail('10');
+    }
+
+    public function testClientFiltersAndSortStayInPaginationLinks(): void
+    {
+        $this->db->exec("INSERT INTO clients (id, nom, email, telephone) VALUES
+            (1, 'Alice', 'alice@example.test', NULL),
+            (2, 'Benoit', 'benoit@example.test', NULL)");
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', false);
+        $view->set('est_connecte', false);
+        $view->set('csrf_deconnexion', '');
+        $html = $view->fetch('clients/liste', [
+            'base_url' => '/boutique/',
+            'clients' => $this->clients->lister(),
+            'peut_gerer' => false,
+            'page' => 1,
+            'total_pages' => 2,
+            'total_clients' => 11,
+            'recherche' => 'Antananarivo centre',
+            'filtre_email' => 'avec',
+            'filtre_telephone' => 'sans',
+            'tri' => 'date_desc',
+        ]);
+
+        self::assertStringContainsString('name="q"', $html);
+        self::assertStringContainsString('name="email"', $html);
+        self::assertStringContainsString('name="telephone"', $html);
+        self::assertStringContainsString('name="tri"', $html);
+        self::assertStringContainsString(
+            '/boutique/clients?page=2&amp;q=Antananarivo%20centre&amp;email=avec&amp;telephone=sans&amp;tri=date_desc',
+            $html
+        );
+    }
+
+    public function testClientListAppliesQueryParametersAndPagination(): void
+    {
+        $this->connecter(2);
+        for ($id = 1; $id <= 11; $id++) {
+            $this->db->runQuery(
+                'INSERT INTO clients (id, nom, email, telephone) VALUES (?, ?, ?, NULL)',
+                [$id, sprintf('Client %02d', $id), 'client' . $id . '@example.test']
+            );
+        }
+
+        $request = new Request();
+        $request->query->setData([
+            'q' => 'Client',
+            'email' => 'avec',
+            'telephone' => 'sans',
+            'tri' => 'nom_desc',
+            'page' => '2',
+        ]);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['request', 'render'])->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects(self::once())->method('render')->with(
+            'clients/liste',
+            self::callback(static function (array $data): bool {
+                return count($data['clients']) === 1
+                    && $data['clients'][0]['nom'] === 'Client 01'
+                    && $data['page'] === 2
+                    && $data['total_pages'] === 2
+                    && $data['total_clients'] === 11
+                    && $data['recherche'] === 'Client'
+                    && $data['filtre_email'] === 'avec'
+                    && $data['filtre_telephone'] === 'sans'
+                    && $data['tri'] === 'nom_desc';
+            })
+        );
+
+        (new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([])))->liste();
     }
 
     /** @return array<string,array{int}> */
@@ -261,6 +370,8 @@ final class ClientConsultationTest extends TestCase
         (new NavigationMiddleware($app, $this->auth, new Autorisation()))->before([]);
         $html = $view->fetch('clients/liste', [
             'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
+            'page' => 1, 'total_pages' => 1, 'total_clients' => 0, 'recherche' => '',
+            'filtre_email' => 'tous', 'filtre_telephone' => 'tous', 'tri' => 'nom_asc',
         ]);
         self::assertStringContainsString('href="/boutique/"', $html);
         if ($visible) {

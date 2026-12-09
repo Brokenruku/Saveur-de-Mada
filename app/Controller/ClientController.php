@@ -12,6 +12,8 @@ use flight\Engine;
 
 final class ClientController
 {
+    private const CLIENTS_PAR_PAGE = 10;
+
     private Engine $app;
     private Client $clients;
     private Authentification $auth;
@@ -38,9 +40,52 @@ final class ClientController
             return;
         }
 
+        $query = $this->app->request()->query;
+        $valeurRecherche = $query->__get('q');
+        $recherche = is_string($valeurRecherche) ? trim($valeurRecherche) : '';
+
+        $valeurEmail = $query->__get('email');
+        $filtreEmail = is_string($valeurEmail) && in_array($valeurEmail, ['avec', 'sans'], true)
+            ? $valeurEmail
+            : 'tous';
+
+        $valeurTelephone = $query->__get('telephone');
+        $filtreTelephone = is_string($valeurTelephone)
+            && in_array($valeurTelephone, ['avec', 'sans'], true)
+                ? $valeurTelephone
+                : 'tous';
+
+        $valeurTri = $query->__get('tri');
+        $trisAutorises = ['nom_asc', 'nom_desc', 'date_desc', 'date_asc'];
+        $tri = is_string($valeurTri) && in_array($valeurTri, $trisAutorises, true)
+            ? $valeurTri
+            : 'nom_asc';
+
+        $valeurPage = $query->__get('page');
+        $pageDemandee = filter_var($valeurPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $pageDemandee = $pageDemandee === false ? 1 : (int) $pageDemandee;
+        $totalClients = $this->clients->compterActifs($recherche, $filtreEmail, $filtreTelephone);
+        $totalPages = max(1, (int) ceil($totalClients / self::CLIENTS_PAR_PAGE));
+        $page = min($pageDemandee, $totalPages);
+        $decalage = ($page - 1) * self::CLIENTS_PAR_PAGE;
+
         $utilisateur = $this->auth->utilisateur();
         $this->app->render('clients/liste', [
-            'clients' => $this->clients->lister(),
+            'clients' => $this->clients->lister(
+                self::CLIENTS_PAR_PAGE,
+                $decalage,
+                $recherche,
+                $filtreEmail,
+                $filtreTelephone,
+                $tri
+            ),
+            'page' => $page,
+            'total_pages' => $totalPages,
+            'total_clients' => $totalClients,
+            'recherche' => $recherche,
+            'filtre_email' => $filtreEmail,
+            'filtre_telephone' => $filtreTelephone,
+            'tri' => $tri,
             'peut_gerer' => $utilisateur !== null
                 && $this->autorisation->permet($utilisateur['role'], 'clients.gerer'),
         ]);
