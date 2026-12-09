@@ -18,9 +18,12 @@
     <?php if (!empty($style_auth)): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>assets/css/auth.css">
     <?php endif; ?>
+    <?php if (!empty($style_catalogue)): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>assets/css/catalogue.css">
+    <?php endif; ?>
 </head>
 
-<body<?= !empty($style_auth) ? ' class="auth-page"' : '' ?>>
+<body<?= !empty($style_auth) ? ' class="auth-page"' : (!empty($style_catalogue) ? ' class="catalogue-page"' : '') ?>>
     <header>
         <nav>
             <a class="site-brand" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Saveur de Mada</a>
