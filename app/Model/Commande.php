@@ -7,6 +7,7 @@ namespace App\Model;
 use flight\ActiveRecord;
 use flight\database\SimplePdo;
 use PDO;
+use RuntimeException;
 
 final class Commande extends ActiveRecord
 {
@@ -249,6 +250,88 @@ final class Commande extends ActiveRecord
         )->fetchColumn();
 
         return (int) $total;
+    }
+
+    /**
+     * @return array{chiffre_affaires:int,nombre_commandes:int,panier_moyen:int}
+     */
+    public function indicateursTermines(string $dateDebut, string $dateFin): array
+    {
+        $ligne = $this->db->runQuery(
+            "SELECT COUNT(DISTINCT c.id) AS nombre_commandes,
+                    COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS chiffre_affaires
+             FROM commandes c
+             LEFT JOIN lignes_commande l ON l.id_commande = c.id
+             WHERE c.statut = 'completed' AND c.supprime_le IS NULL
+               AND date(c.commande_le) BETWEEN date(?) AND date(?)",
+            [$dateDebut, $dateFin]
+        )->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($ligne)) {
+            throw new RuntimeException('Impossible de calculer les indicateurs des commandes.');
+        }
+
+        $nombreCommandes = (int) $ligne['nombre_commandes'];
+        $chiffreAffaires = (int) $ligne['chiffre_affaires'];
+
+        return [
+            'chiffre_affaires' => $chiffreAffaires,
+            'nombre_commandes' => $nombreCommandes,
+            'panier_moyen' => $nombreCommandes === 0
+                ? 0
+                : (int) round($chiffreAffaires / $nombreCommandes),
+        ];
+    }
+
+    /**
+     * @return array<string,int>
+     */
+    public function compterParStatutEntre(string $dateDebut, string $dateFin): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT statut, COUNT(*) AS total
+             FROM commandes
+             WHERE supprime_le IS NULL AND date(commande_le) BETWEEN date(?) AND date(?)
+             GROUP BY statut',
+            [$dateDebut, $dateFin]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $totaux = array_fill_keys(self::STATUTS, 0);
+        foreach ($lignes as $ligne) {
+            $statut = (string) $ligne['statut'];
+            if (array_key_exists($statut, $totaux)) {
+                $totaux[$statut] = (int) $ligne['total'];
+            }
+        }
+
+        return $totaux;
+    }
+
+    /**
+     * @return list<array{date:string,chiffre_affaires:int}>
+     */
+    public function chiffreAffairesParJour(string $dateDebut, string $dateFin): array
+    {
+        $lignes = $this->db->runQuery(
+            "SELECT date(c.commande_le) AS date,
+                    COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS chiffre_affaires
+             FROM commandes c
+             JOIN lignes_commande l ON l.id_commande = c.id
+             WHERE c.statut = 'completed' AND c.supprime_le IS NULL
+               AND date(c.commande_le) BETWEEN date(?) AND date(?)
+             GROUP BY date(c.commande_le)
+             ORDER BY date(c.commande_le)",
+            [$dateDebut, $dateFin]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            $resultat[] = [
+                'date' => (string) $ligne['date'],
+                'chiffre_affaires' => (int) $ligne['chiffre_affaires'],
+            ];
+        }
+
+        return $resultat;
     }
 
     /**
