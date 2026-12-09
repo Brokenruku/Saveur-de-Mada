@@ -4,6 +4,7 @@
 /** @var list<array{nom_produit:string,libelle_unite:string,quantite:int,prix_unitaire_ariary:int,sous_total:int}> $lignes */
 /** @var bool $peut_changer_statut */
 /** @var string $csrf_statut */
+/** @var bool $peut_modifier */
 $titre = 'Détail de la commande';
 require __DIR__ . '/../layout/entete.php';
 ?>
@@ -35,6 +36,13 @@ require __DIR__ . '/../layout/entete.php';
     </tbody>
 </table>
 <p><strong>Total : <?= number_format($commande['total'], 0, ',', ' ') ?> Ar</strong></p>
+<?php if (($peut_modifier ?? false) && $commande['statut'] === 'draft'): ?>
+    <p>
+        <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/<?= $commande['id'] ?>/modifier">
+            Modifier la commande
+        </a>
+    </p>
+<?php endif; ?>
 <?php if ($peut_changer_statut ?? false): ?>
     <?php require __DIR__ . '/actions_statut.php'; ?>
 <?php endif; ?>

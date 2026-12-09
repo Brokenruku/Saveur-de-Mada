@@ -8,16 +8,23 @@
 /** @var list<array{produit:string,quantite:string}> $lignes */
 /** @var list<array{id:int,nom:string}> $clients */
 /** @var list<array{id:int,nom:string,libelle_unite:string,prix_ariary:int}> $produits */
-$titre = 'Nouvelle commande';
+$edition = isset($edition) && $edition;
+$id_commande = isset($id_commande) ? $id_commande : 0;
+$reference = isset($reference) ? $reference : '';
+$titre = $edition ? 'Modifier une commande' : 'Nouvelle commande';
+$actionFormulaire = $edition
+    ? 'commandes/' . $id_commande . '/modifier'
+    : 'commandes';
+$urlAnnulation = $edition ? 'commandes/' . $id_commande : 'commandes';
 require __DIR__ . '/../layout/entete.php';
 ?>
-<h1>Créer une commande</h1>
+<h1><?= $edition ? 'Modifier la commande ' . htmlspecialchars($reference, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : 'Créer une commande' ?></h1>
 
 <?php if ($erreur !== ''): ?>
     <p role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
 <?php endif; ?>
 
-<form method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">
+<form method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?= htmlspecialchars($actionFormulaire, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <label for="id_client">Client *</label>
@@ -53,9 +60,9 @@ require __DIR__ . '/../layout/entete.php';
     <textarea id="notes" name="notes" maxlength="1000"><?= htmlspecialchars($notes, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
 
     <input type="hidden" name="lignes_fin" value="oui">
-    <button type="submit">Créer la commande</button>
+    <button type="submit"><?= $edition ? 'Enregistrer les modifications' : 'Créer la commande' ?></button>
 </form>
 
-<p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Annuler</a></p>
+<p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?= htmlspecialchars($urlAnnulation, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Annuler</a></p>
 <script nonce="<?= htmlspecialchars($csp_nonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>assets/js/commande.js" defer></script>
 <?php require __DIR__ . '/../layout/pied.php'; ?>

@@ -116,6 +116,85 @@ final class Commande extends ActiveRecord
     }
 
     /**
+     * Met à jour une commande uniquement tant qu'elle est en brouillon.
+     *
+     * @param list<array{id_produit:int,quantite:int}> $lignes
+     */
+    public function modifierBrouillon(int $id, int $idClient, ?string $notes, array $lignes): bool
+    {
+        if ($lignes === []) {
+            return false;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $brouillon = $this->db->runQuery(
+                "SELECT 1 FROM commandes WHERE id = ? AND statut = 'draft' AND supprime_le IS NULL",
+                [$id]
+            )->fetchColumn();
+            $client = $this->db->runQuery(
+                'SELECT 1 FROM clients WHERE id = ? AND supprime_le IS NULL',
+                [$idClient]
+            )->fetchColumn();
+            if ($brouillon === false || $client === false) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $copies = [];
+            foreach ($lignes as $ligne) {
+                $produit = $this->db->runQuery(
+                    'SELECT p.id, p.nom, p.libelle_unite, p.prix_ariary
+                     FROM produits p JOIN categories c ON c.id = p.id_categorie
+                     WHERE p.id = ? AND p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL',
+                    [$ligne['id_produit']]
+                )->fetch(PDO::FETCH_ASSOC);
+                if (!is_array($produit)) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                $copies[] = [$produit, $ligne['quantite']];
+            }
+
+            $resultat = $this->db->runQuery(
+                "UPDATE commandes
+                 SET id_client = ?, notes = ?, modifie_le = CURRENT_TIMESTAMP
+                 WHERE id = ? AND statut = 'draft' AND supprime_le IS NULL",
+                [$idClient, $notes, $id]
+            );
+            if ($resultat->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $this->db->runQuery('DELETE FROM lignes_commande WHERE id_commande = ?', [$id]);
+            foreach ($copies as [$produit, $quantite]) {
+                $this->db->runQuery(
+                    'INSERT INTO lignes_commande
+                        (id_commande, id_produit, nom_produit, libelle_unite, quantite, prix_unitaire_ariary)
+                     VALUES (?, ?, ?, ?, ?, ?)',
+                    [
+                        $id,
+                        (int) $produit['id'],
+                        (string) $produit['nom'],
+                        (string) $produit['libelle_unite'],
+                        $quantite,
+                        (int) $produit['prix_ariary'],
+                    ]
+                );
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * @return list<array{id:int,reference:string,statut:string,commande_le:string,client:string,total:int}>
      */
     public function lister(
@@ -236,6 +315,25 @@ final class Commande extends ActiveRecord
                 'sous_total' => $quantite * $prix,
             ];
         }
+        return $resultat;
+    }
+
+    /** @return list<array{id_produit:int,quantite:int}> */
+    public function lignesPourModification(int $idCommande): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT id_produit, quantite FROM lignes_commande WHERE id_commande = ? ORDER BY id',
+            [$idCommande]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            $resultat[] = [
+                'id_produit' => (int) $ligne['id_produit'],
+                'quantite' => (int) $ligne['quantite'],
+            ];
+        }
+
         return $resultat;
     }
 

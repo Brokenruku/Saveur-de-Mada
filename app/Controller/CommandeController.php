@@ -99,9 +99,126 @@ final class CommandeController
         $this->app->render('commandes/detail', [
             'commande' => $commande,
             'lignes' => $this->commandes->lignes($commande['id']),
+            'peut_modifier' => $commande['statut'] === 'draft' && $this->peutGererSansReponse(),
             'peut_changer_statut' => $this->peutChangerStatut(),
             'csrf_statut' => $this->peutChangerStatut() ? $this->auth->jetonCsrf() : '',
         ]);
+    }
+
+    /** @param string|int $id */
+    public function formulaireModification($id): void
+    {
+        if ($this->utilisateurAutorise('commandes.gerer') === null) {
+            return;
+        }
+
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $commande = $identifiant === false ? null : $this->commandes->trouverActive((int) $identifiant);
+        if ($commande === null) {
+            $this->app->response()->status(404);
+            $this->app->render('commandes/introuvable');
+            return;
+        }
+        if ($commande['statut'] !== 'draft') {
+            $this->app->halt(409, 'Seules les commandes en brouillon peuvent être modifiées.');
+            return;
+        }
+
+        $lignes = [];
+        foreach ($this->commandes->lignesPourModification($commande['id']) as $ligne) {
+            $lignes[] = [
+                'produit' => (string) $ligne['id_produit'],
+                'quantite' => (string) $ligne['quantite'],
+            ];
+        }
+        if ($lignes === []) {
+            $lignes = [['produit' => '', 'quantite' => '']];
+        }
+
+        $this->afficherFormulaire(
+            '',
+            (string) $commande['id_client'],
+            $commande['notes'] ?? '',
+            $lignes,
+            $commande['id'],
+            $commande['reference']
+        );
+    }
+
+    /** @param string|int $id */
+    public function modifier($id): void
+    {
+        if ($this->utilisateurAutorise('commandes.gerer') === null || !$this->csrfValide()) {
+            return;
+        }
+
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $commande = $identifiant === false ? null : $this->commandes->trouverActive((int) $identifiant);
+        if ($commande === null) {
+            $this->app->response()->status(404);
+            $this->app->render('commandes/introuvable');
+            return;
+        }
+        if ($commande['statut'] !== 'draft') {
+            $this->app->halt(409, 'Seules les commandes en brouillon peuvent être modifiées.');
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $client = $this->texte($data->__get('id_client'));
+        $notes = $this->texte($data->__get('notes'));
+        $saisies = $this->saisies($data->__get('produit'), $data->__get('quantite'));
+
+        $erreur = '';
+        $lignes = [];
+        $idClient = filter_var($client, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($data->__get('lignes_fin') !== 'oui' || $saisies === null) {
+            $erreur = 'Les lignes de commande sont incomplètes. Réessaie avec moins de lignes.';
+        } elseif ($idClient === false) {
+            $erreur = 'Choisis un client.';
+        } elseif (strlen($notes) > 1000) {
+            $erreur = 'Les notes sont limitées à 1000 caractères.';
+        } else {
+            $lignes = $this->lignesValides($saisies);
+            if ($lignes === null || $lignes === []) {
+                $erreur = 'Ajoute au moins un produit avec une quantité de 1 à ' . self::QUANTITE_MAX . '.';
+            }
+        }
+
+        if ($erreur === '' && $idClient !== false && is_array($lignes)
+            && $this->commandes->modifierBrouillon(
+                $commande['id'],
+                (int) $idClient,
+                $notes === '' ? null : $notes,
+                $lignes
+            )) {
+            $this->rediriger('commandes/' . $commande['id']);
+            return;
+        }
+
+        $commandeActuelle = $this->commandes->trouverActive($commande['id']);
+        if ($commandeActuelle === null) {
+            $this->app->response()->status(404);
+            $this->app->render('commandes/introuvable');
+            return;
+        }
+        if ($commandeActuelle['statut'] !== 'draft') {
+            $this->app->halt(409, 'La commande n’est plus en brouillon et ne peut pas être modifiée.');
+            return;
+        }
+
+        if ($erreur === '') {
+            $erreur = 'Le client ou un produit choisi n’est plus disponible.';
+        }
+        $this->app->response()->status(422);
+        $this->afficherFormulaire(
+            $erreur,
+            $client,
+            $notes,
+            $saisies ?? [['produit' => '', 'quantite' => '']],
+            $commande['id'],
+            $commande['reference']
+        );
     }
 
     /** @param string|int $id */
@@ -250,14 +367,26 @@ final class CommandeController
         return $saisies === [] ? null : $saisies;
     }
 
-    /** @param list<array{produit:string,quantite:string}> $lignes */
-    private function afficherFormulaire(string $erreur, string $client, string $notes, array $lignes): void
+    /**
+     * @param list<array{produit:string,quantite:string}> $lignes
+     */
+    private function afficherFormulaire(
+        string $erreur,
+        string $client,
+        string $notes,
+        array $lignes,
+        ?int $idCommande = null,
+        string $reference = ''
+    ): void
     {
         $this->app->render('commandes/nouveau', [
             'erreur' => $erreur,
             'id_client' => $client,
             'notes' => $notes,
             'lignes' => $lignes,
+            'edition' => $idCommande !== null,
+            'id_commande' => $idCommande ?? 0,
+            'reference' => $reference,
             'clients' => $this->clients->lister(),
             'produits' => $this->commandes->produitsCommandables(),
             'csrf' => $this->auth->jetonCsrf(),

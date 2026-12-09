@@ -40,6 +40,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/commandes/nouvelle', [CommandeController::class, 'formulaireCreation']);
         $router->post('/commandes', [CommandeController::class, 'creer']);
         $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
+        $router->get('/commandes/@id:[0-9]+/modifier', [CommandeController::class, 'formulaireModification']);
+        $router->post('/commandes/@id:[0-9]+/modifier', [CommandeController::class, 'modifier']);
         $router->post('/commandes/@id:[0-9]+/statut', [CommandeController::class, 'changerStatut']);
         $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'formulaireModification']);
         $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);

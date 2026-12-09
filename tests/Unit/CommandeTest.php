@@ -94,6 +94,49 @@ final class CommandeTest extends TestCase
         self::assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM lignes_commande')->fetchColumn());
     }
 
+    public function testDraftCommandCanBeModifiedButUnavailableProductsLeaveItUnchanged(): void
+    {
+        $id = $this->commandes->creer(1, 1, 'note originale', [['id_produit' => 1, 'quantite' => 2]]);
+        self::assertNotNull($id);
+
+        self::assertFalse($this->commandes->modifierBrouillon(
+            $id,
+            1,
+            'ne doit pas être enregistré',
+            [['id_produit' => 999, 'quantite' => 1]]
+        ));
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame('note originale', $commande['notes']);
+        self::assertSame('Poivre', $this->commandes->lignes($id)[0]['nom_produit']);
+        self::assertSame(2, $this->commandes->lignes($id)[0]['quantite']);
+
+        self::assertTrue($this->commandes->modifierBrouillon(
+            $id,
+            1,
+            'note modifiée',
+            [['id_produit' => 2, 'quantite' => 3]]
+        ));
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame('note modifiée', $commande['notes']);
+        self::assertSame('Vanille <b>', $this->commandes->lignes($id)[0]['nom_produit']);
+        self::assertSame(3, $this->commandes->lignes($id)[0]['quantite']);
+        self::assertSame(36000, $commande['total']);
+
+        $this->db->runQuery("UPDATE commandes SET statut = 'confirmed' WHERE id = ?", [$id]);
+        self::assertFalse($this->commandes->modifierBrouillon(
+            $id,
+            1,
+            'modification interdite',
+            [['id_produit' => 1, 'quantite' => 1]]
+        ));
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame('note modifiée', $commande['notes']);
+        self::assertSame('Vanille <b>', $this->commandes->lignes($id)[0]['nom_produit']);
+    }
+
     /** @dataProvider transitionsStatut */
     public function testStatusTransitionsAreEnforced(string $depart, string $cible, bool $autorisee): void
     {
@@ -319,6 +362,84 @@ final class CommandeTest extends TestCase
         $controller->liste();
     }
 
+    public function testDraftCommandEditFormLoadsCurrentValues(): void
+    {
+        $id = $this->commandes->creer(1, 1, 'À vérifier', [['id_produit' => 1, 'quantite' => 2]]);
+        self::assertNotNull($id);
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([], ['render']);
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/nouveau',
+            self::callback(function (array $data) use ($id): bool {
+                if ($data['edition'] !== true
+                    || $data['id_commande'] !== $id
+                    || $data['id_client'] !== '1'
+                    || $data['notes'] !== 'À vérifier'
+                    || $data['lignes'] !== [['produit' => '1', 'quantite' => '2']]) {
+                    return false;
+                }
+
+                $view = new View(dirname(__DIR__, 2) . '/app/views');
+                $view->set('peut_consulter_clients', false);
+                $view->set('peut_consulter_commandes', true);
+                $view->set('est_connecte', true);
+                $view->set('csrf_deconnexion', '');
+                $html = $view->fetch('commandes/nouveau', array_merge([
+                    'base_url' => '/',
+                    'csp_nonce' => 'nonce',
+                ], $data));
+
+                return strpos($html, 'action="/commandes/' . $id . '/modifier"') !== false
+                    && strpos($html, 'Enregistrer les modifications') !== false;
+            })
+        );
+
+        $controller->formulaireModification((string) $id);
+    }
+
+    public function testControllerModifiesDraftAndRejectsOtherStatuses(): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(),
+            'id_client' => '1',
+            'notes' => 'Modifiée',
+            'produit' => ['2'],
+            'quantite' => ['2'],
+            'lignes_fin' => 'oui',
+        ], ['response']);
+        $reponse = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $reponse->expects(self::once())->method('status')->with(303);
+        $reponse->expects(self::once())->method('header')->with('Location', '/commandes/' . $id);
+        $this->app->method('response')->willReturn($reponse);
+
+        $controller->modifier((string) $id);
+
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame('Modifiée', $commande['notes']);
+        self::assertSame(24000, $commande['total']);
+
+        $this->db->runQuery("UPDATE commandes SET statut = 'confirmed' WHERE id = ?", [$id]);
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(),
+            'id_client' => '1',
+            'notes' => 'Ne pas modifier',
+            'produit' => ['1'],
+            'quantite' => ['1'],
+            'lignes_fin' => 'oui',
+        ], ['halt']);
+        $this->app->expects(self::once())->method('halt')->with(
+            409,
+            'Seules les commandes en brouillon peuvent être modifiées.'
+        );
+        $controller->modifier((string) $id);
+        self::assertSame('Modifiée', $this->commandes->trouverActive($id)['notes'] ?? null);
+    }
+
     public function testControllerCreatesOrderMergingDuplicateProducts(): void
     {
         $this->session->set('utilisateur_id', 1);
@@ -479,10 +600,18 @@ final class CommandeTest extends TestCase
         $view->set('csrf_deconnexion', '');
         $html = $view->fetch('commandes/detail', [
             'base_url' => '/', 'commande' => $commande, 'lignes' => $this->commandes->lignes($id),
+            'peut_modifier' => true,
         ]);
         self::assertStringContainsString('Vanille &lt;b&gt;', $html);
         self::assertStringContainsString('&lt;i&gt;x&lt;/i&gt;', $html);
         self::assertStringContainsString('href="/commandes"', $html);
+        self::assertStringContainsString('commandes/' . $id . '/modifier', $html);
+        $commande['statut'] = 'confirmed';
+        $html = $view->fetch('commandes/detail', [
+            'base_url' => '/', 'commande' => $commande, 'lignes' => $this->commandes->lignes($id),
+            'peut_modifier' => true,
+        ]);
+        self::assertStringNotContainsString('commandes/' . $id . '/modifier', $html);
     }
 
     public function testAdminCannotCreateButCanConsult(): void
