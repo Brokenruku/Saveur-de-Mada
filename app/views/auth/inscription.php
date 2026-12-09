@@ -13,11 +13,11 @@ require __DIR__ . '/../layout/entete.php';
 ?>
 <div class="auth-shell">
     <aside class="auth-story">
-        <p class="auth-eyebrow">Saveur de Mada · Madagascar</p>
+        <p class="auth-eyebrow">Saveur de Mada</p>
         <h2>Un monde de saveurs <span>à découvrir.</span></h2>
         <p>Rejoignez notre espace dédié aux épices et aux saveurs de Madagascar.</p>
         <div class="auth-story-image" aria-hidden="true"></div>
-        <p class="auth-story-caption">Épices choisies avec soin <span>✦</span></p>
+        <p class="auth-story-caption">Épices choisies avec soin</p>
     </aside>
     <section class="auth-content" aria-labelledby="auth-titre">
         <div class="auth-content-inner">
