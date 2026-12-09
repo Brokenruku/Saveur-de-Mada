@@ -113,10 +113,81 @@ final class AuthentificationController
             $this->app->halt(403, 'Accès interdit.');
             return;
         }
-        $this->app->render('auth/espace', [
-            'utilisateur' => $utilisateur,
-            'csrf' => $this->auth->jetonCsrf(),
-        ]);
+
+        $modification = $this->app->request()->query->__get('modifie');
+        $message = $modification === '1' ? 'Votre compte a été mis à jour.' : '';
+        $this->afficherEspace($utilisateur, $utilisateur['nom'], $utilisateur['email'], '', $message);
+    }
+
+    public function modifierCompte(): void
+    {
+        $utilisateur = $this->auth->utilisateur();
+        if ($utilisateur === null) {
+            $this->rediriger('connexion');
+            return;
+        }
+        if (!$this->autorisation->permet($utilisateur['role'], 'espace.acceder')) {
+            $this->app->halt(403, 'Accès interdit.');
+            return;
+        }
+        if (!$this->csrfValide()) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $nom = $data->__get('nom');
+        $email = $data->__get('email');
+        $motDePasseActuel = $data->__get('mot_de_passe_actuel');
+        $nouveauMotDePasse = $data->__get('nouveau_mot_de_passe');
+        $confirmation = $data->__get('confirmation_mot_de_passe');
+
+        $nom = is_string($nom) ? trim($nom) : '';
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        $motDePasseActuel = is_string($motDePasseActuel) ? $motDePasseActuel : '';
+        $nouveauMotDePasse = is_string($nouveauMotDePasse) ? $nouveauMotDePasse : '';
+        $confirmation = is_string($confirmation) ? $confirmation : '';
+
+        $erreur = '';
+        if ($nom === '' || strlen($nom) > 100 || strlen($email) > 254
+            || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+            || $motDePasseActuel === '' || strlen($motDePasseActuel) > 72) {
+            $erreur = 'Vérifiez votre nom, votre e-mail et votre mot de passe actuel.';
+        } elseif (($nouveauMotDePasse !== '' || $confirmation !== '')
+            && (strlen($nouveauMotDePasse) < 8 || strlen($nouveauMotDePasse) > 72
+                || $nouveauMotDePasse !== $confirmation)) {
+            $erreur = 'Le nouveau mot de passe doit contenir 8 à 72 caractères et les deux saisies doivent correspondre.';
+        } elseif (!$this->auth->verifierMotDePasseActuel($utilisateur['id'], $motDePasseActuel)) {
+            $erreur = 'Le mot de passe actuel est incorrect.';
+        } elseif (!$this->auth->emailDisponible($email, $utilisateur['id'])) {
+            $erreur = 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        if ($erreur !== '') {
+            $this->app->response()->status(422);
+            $this->afficherEspace($utilisateur, $nom, $email, $erreur, '');
+            return;
+        }
+
+        $nouveauMotDePasse = $nouveauMotDePasse === '' ? null : $nouveauMotDePasse;
+        if (!$this->auth->modifierCompte(
+            $utilisateur['id'],
+            $nom,
+            $email,
+            $motDePasseActuel,
+            $nouveauMotDePasse
+        )) {
+            $this->app->response()->status(422);
+            $this->afficherEspace(
+                $utilisateur,
+                $nom,
+                $email,
+                'La mise à jour a échoué. Vérifiez le mot de passe actuel et l’adresse e-mail.',
+                ''
+            );
+            return;
+        }
+
+        $this->rediriger('espace?modifie=1');
     }
 
     public function deconnexion(): void
@@ -158,6 +229,26 @@ final class AuthentificationController
         $this->app->render('auth/connexion', [
             'email' => $email, 'erreur' => $erreur, 'inscription' => $inscription,
             'csrf' => $this->auth->jetonCsrf(), 'visiteur' => $this->auth->utilisateur() === null,
+        ]);
+    }
+
+    /**
+     * @param array{id:int,nom:string,email:string,role:string} $utilisateur
+     */
+    private function afficherEspace(
+        array $utilisateur,
+        string $nom,
+        string $email,
+        string $erreur,
+        string $message
+    ): void {
+        $this->app->render('auth/espace', [
+            'utilisateur' => $utilisateur,
+            'nom' => $nom,
+            'email' => $email,
+            'erreur' => $erreur,
+            'message' => $message,
+            'csrf' => $this->auth->jetonCsrf(),
         ]);
     }
 }

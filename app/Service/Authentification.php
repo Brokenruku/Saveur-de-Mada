@@ -107,6 +107,42 @@ final class Authentification
         return $utilisateur;
     }
 
+    public function emailDisponible(string $email, int $id): bool
+    {
+        return $this->utilisateurs->emailDisponible($email, $id);
+    }
+
+    public function verifierMotDePasseActuel(int $id, string $motDePasse): bool
+    {
+        $hash = $this->utilisateurs->hashMotDePasseActif($id);
+        return $hash !== null && password_verify($motDePasse, $hash);
+    }
+
+    public function modifierCompte(
+        int $id,
+        string $nom,
+        string $email,
+        string $motDePasseActuel,
+        ?string $nouveauMotDePasse
+    ): bool {
+        $hashActuel = $this->utilisateurs->hashMotDePasseActif($id);
+        if ($hashActuel === null || !password_verify($motDePasseActuel, $hashActuel)) {
+            return false;
+        }
+
+        $nouveauHash = $nouveauMotDePasse === null
+            ? null
+            : password_hash($nouveauMotDePasse, PASSWORD_DEFAULT);
+        $modifie = $this->utilisateurs->modifierCompte($id, $nom, $email, $hashActuel, $nouveauHash);
+
+        if ($modifie && $nouveauHash !== null) {
+            $this->session->regenerate(true);
+            $this->session->delete('csrf');
+        }
+
+        return $modifie;
+    }
+
     public function deconnecter(): void
     {
         $this->session->clear();

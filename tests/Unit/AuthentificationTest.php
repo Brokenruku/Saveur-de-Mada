@@ -119,6 +119,80 @@ final class AuthentificationTest extends TestCase
         self::assertNull($this->auth->utilisateur());
     }
 
+    public function testProfileUpdateVerifiesCurrentPasswordAndKeepsPasswordWhenOmitted(): void
+    {
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'user');
+        $this->auth->inscrire('Paul', 'paul@example.test', 'autremotdepasse', 'user');
+        self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        $utilisateur = $this->auth->utilisateur();
+        self::assertIsArray($utilisateur);
+        $id = $utilisateur['id'];
+        $sessionId = $this->session->id();
+
+        self::assertFalse($this->auth->modifierCompte(
+            $id,
+            'Marie Modifiée',
+            'nouveau@example.test',
+            'incorrect',
+            null
+        ));
+        self::assertFalse($this->auth->emailDisponible('paul@example.test', $id));
+        self::assertFalse($this->auth->modifierCompte(
+            $id,
+            'Marie Modifiée',
+            'paul@example.test',
+            'motdepasse123',
+            null
+        ));
+
+        self::assertTrue($this->auth->modifierCompte(
+            $id,
+            'Marie Modifiée',
+            'nouveau@example.test',
+            'motdepasse123',
+            null
+        ));
+        self::assertSame($sessionId, $this->session->id());
+        self::assertSame('Marie Modifiée', $this->auth->utilisateur()['nom'] ?? null);
+        self::assertSame('nouveau@example.test', $this->auth->utilisateur()['email'] ?? null);
+        $hash = $this->db->runQuery(
+            'SELECT mot_de_passe_hash FROM utilisateurs WHERE id = ?',
+            [$id]
+        )->fetchColumn();
+        self::assertIsString($hash);
+        self::assertTrue(password_verify('motdepasse123', $hash));
+    }
+
+    public function testPasswordUpdateHashesPasswordRotatesSessionAndCsrf(): void
+    {
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123', 'user');
+        self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        $utilisateur = $this->auth->utilisateur();
+        self::assertIsArray($utilisateur);
+        $ancienSessionId = $this->session->id();
+        $ancienCsrf = $this->auth->jetonCsrf();
+
+        self::assertTrue($this->auth->modifierCompte(
+            $utilisateur['id'],
+            'Marie',
+            'marie@example.test',
+            'motdepasse123',
+            'nouveaumotdepasse'
+        ));
+
+        self::assertNotSame($ancienSessionId, $this->session->id());
+        self::assertFalse($this->auth->verifierCsrf($ancienCsrf));
+        $hash = $this->db->runQuery(
+            'SELECT mot_de_passe_hash FROM utilisateurs WHERE id = ?',
+            [$utilisateur['id']]
+        )->fetchColumn();
+        self::assertIsString($hash);
+        self::assertFalse(password_verify('motdepasse123', $hash));
+        self::assertTrue(password_verify('nouveaumotdepasse', $hash));
+        self::assertFalse($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        self::assertTrue($this->auth->connecter('marie@example.test', 'nouveaumotdepasse', '127.0.0.1'));
+    }
+
     /**
      * @dataProvider rolesInscription
      */

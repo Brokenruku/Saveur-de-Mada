@@ -31,6 +31,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/connexion', [AuthentificationController::class, 'connexion']);
         $router->post('/deconnexion', [AuthentificationController::class, 'deconnexion']);
         $router->get('/espace', [AuthentificationController::class, 'espace']);
+        $router->post('/espace', [AuthentificationController::class, 'modifierCompte']);
         $router->get('/clients', [ClientController::class, 'liste']);
         $router->get('/clients/nouveau', [ClientController::class, 'formulaireCreation']);
         $router->post('/clients', [ClientController::class, 'creer']);

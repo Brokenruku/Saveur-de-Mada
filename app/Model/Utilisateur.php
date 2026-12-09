@@ -93,4 +93,57 @@ final class Utilisateur extends ActiveRecord
             'role' => (string) $ligne['role'],
         ];
     }
+
+    public function hashMotDePasseActif(int $id): ?string
+    {
+        $hash = $this->db->runQuery(
+            'SELECT mot_de_passe_hash FROM utilisateurs
+             WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL',
+            [$id]
+        )->fetchColumn();
+
+        return is_string($hash) && $hash !== '' ? $hash : null;
+    }
+
+    public function emailDisponible(string $email, int $id): bool
+    {
+        $total = $this->db->runQuery(
+            'SELECT COUNT(*) FROM utilisateurs WHERE email = ? AND id <> ?',
+            [$email, $id]
+        )->fetchColumn();
+
+        return (int) $total === 0;
+    }
+
+    public function modifierCompte(
+        int $id,
+        string $nom,
+        string $email,
+        string $hashActuel,
+        ?string $nouveauHash
+    ): bool {
+        if ($nouveauHash === null) {
+            $resultat = $this->db->runQuery(
+                'UPDATE utilisateurs
+                 SET nom = ?, email = ?, modifie_le = CURRENT_TIMESTAMP
+                 WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
+                   AND NOT EXISTS (
+                       SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
+                   )',
+                [$nom, $email, $id, $hashActuel, $email, $id]
+            );
+        } else {
+            $resultat = $this->db->runQuery(
+                'UPDATE utilisateurs
+                 SET nom = ?, email = ?, mot_de_passe_hash = ?, modifie_le = CURRENT_TIMESTAMP
+                 WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
+                   AND NOT EXISTS (
+                       SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
+                   )',
+                [$nom, $email, $nouveauHash, $id, $hashActuel, $email, $id]
+            );
+        }
+
+        return $resultat->rowCount() === 1;
+    }
 }
