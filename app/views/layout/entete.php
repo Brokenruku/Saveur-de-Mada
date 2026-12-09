@@ -14,9 +14,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($titre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> — Saveur de Mada</title>
+    <?php if (!empty($style_auth)): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>assets/css/auth.css">
+    <?php endif; ?>
 </head>
 
-<body>
+<body<?= !empty($style_auth) ? ' class="auth-page"' : '' ?>>
     <header>
         <nav>
             <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Accueil</a>
