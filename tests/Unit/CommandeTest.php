@@ -102,6 +102,7 @@ final class CommandeTest extends TestCase
             'id_client' => '1',
             'produit' => ['1', '1', '', '', ''],
             'quantite' => ['2', '3', '', '', ''],
+            'lignes_fin' => 'oui',
         ];
         $controller = $this->controleur($data, ['render', 'response']);
         $reponse = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
@@ -121,6 +122,7 @@ final class CommandeTest extends TestCase
         $controller = $this->controleur([
             'csrf' => $this->auth->jetonCsrf(), 'id_client' => '1',
             'produit' => ['1'], 'quantite' => ['0'],
+            'lignes_fin' => 'oui',
         ], ['render', 'response']);
         $reponse = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
             ->onlyMethods(['status'])->getMock();
@@ -133,6 +135,110 @@ final class CommandeTest extends TestCase
         $controller = $this->controleur(['id_client' => '1'], ['halt']);
         $this->app->expects(self::once())->method('halt')->with(403);
         $controller->creer();
+    }
+
+    public function testMoreThanFiveLinesAreSaved(): void
+    {
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'id_client' => '1',
+            'produit' => ['1', '1', '1', '1', '1', '2'],
+            'quantite' => ['1', '1', '1', '1', '1', '2'],
+            'lignes_fin' => 'oui',
+        ], ['response']);
+        $reponse = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $reponse->expects(self::once())->method('status')->with(303);
+        $this->app->method('response')->willReturn($reponse);
+
+        $controller->creer();
+
+        $lignes = $this->commandes->lignes(1);
+        self::assertCount(2, $lignes);
+        self::assertSame(5, $lignes[0]['quantite']);
+        self::assertSame(2, $lignes[1]['quantite']);
+        $commande = $this->commandes->trouverActive(1);
+        self::assertNotNull($commande);
+        self::assertSame(49000, $commande['total']);
+    }
+
+    public function testInvalidAdditionalLinePreservesAllEntries(): void
+    {
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'id_client' => '1',
+            'produit' => ['1', '1', '1', '1', '1', '2'],
+            'quantite' => ['1', '1', '1', '1', '1', '0'],
+            'lignes_fin' => 'oui',
+        ], ['render', 'response']);
+        $reponse = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status'])->getMock();
+        $reponse->expects(self::once())->method('status')->with(422);
+        $this->app->method('response')->willReturn($reponse);
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/nouveau',
+            self::callback(static function (array $data): bool {
+                return count($data['lignes']) === 6
+                    && $data['lignes'][5] === ['produit' => '2', 'quantite' => '0'];
+            })
+        );
+        $controller->creer();
+        self::assertSame([], $this->commandes->lister());
+    }
+
+    public function testTruncatedSubmissionDoesNotCreateOrder(): void
+    {
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'id_client' => '1',
+            'produit' => ['1'], 'quantite' => ['1'],
+        ], ['render', 'response']);
+        $reponse = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status'])->getMock();
+        $reponse->expects(self::once())->method('status')->with(422);
+        $this->app->method('response')->willReturn($reponse);
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/nouveau',
+            self::callback(static function (array $data): bool {
+                return $data['erreur'] !== '' && count($data['lignes']) === 1;
+            })
+        );
+        $controller->creer();
+        self::assertSame([], $this->commandes->lister());
+    }
+
+    public function testCreationFormStartsWithOneLineAndLoadsNonceProtectedScript(): void
+    {
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([], ['render']);
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/nouveau',
+            self::callback(static function (array $data): bool {
+                return $data['lignes'] === [['produit' => '', 'quantite' => '']];
+            })
+        );
+        $controller->formulaireCreation();
+
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', false);
+        $view->set('peut_consulter_commandes', true);
+        $view->set('est_connecte', true);
+        $view->set('csrf_deconnexion', '');
+        $html = $view->fetch('commandes/nouveau', [
+            'base_url' => '/boutique/', 'csrf' => 'jeton', 'csp_nonce' => 'nonce',
+            'erreur' => '', 'id_client' => '', 'notes' => '',
+            'lignes' => [['produit' => '', 'quantite' => '']],
+            'clients' => [], 'produits' => $this->commandes->produitsCommandables(),
+        ]);
+        self::assertSame(1, substr_count($html, 'name="produit[]"'));
+        self::assertStringContainsString('id="ajouter-ligne"', $html);
+        self::assertStringContainsString('nonce="nonce" src="/boutique/assets/js/commande.js"', $html);
+        $document = new \DOMDocument();
+        self::assertTrue($document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING));
+        $xpath = new \DOMXPath($document);
+        $bouton = $xpath->query('//fieldset/button[@id="ajouter-ligne"]');
+        self::assertNotFalse($bouton);
+        self::assertSame(1, $bouton->length);
     }
 
     public function testViewsEscapeContentAndNavigationHasLink(): void

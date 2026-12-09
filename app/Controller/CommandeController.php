@@ -13,7 +13,6 @@ use flight\Engine;
 
 final class CommandeController
 {
-    private const LIGNES_FORMULAIRE = 5;
     private const QUANTITE_MAX = 1000;
 
     private Engine $app;
@@ -78,7 +77,7 @@ final class CommandeController
             return;
         }
 
-        $this->afficherFormulaire('', '', '', $this->lignesVides());
+        $this->afficherFormulaire('', '', '', [['produit' => '', 'quantite' => '']]);
     }
 
     public function creer(): void
@@ -96,7 +95,9 @@ final class CommandeController
         $erreur = '';
         $lignes = [];
         $idClient = filter_var($client, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($idClient === false) {
+        if ($data->__get('lignes_fin') !== 'oui' || $saisies === null) {
+            $erreur = 'Les lignes de commande sont incomplètes. Réessaie avec moins de lignes.';
+        } elseif ($idClient === false) {
             $erreur = 'Choisis un client.';
         } elseif (strlen($notes) > 1000) {
             $erreur = 'Les notes sont limitées à 1000 caractères.';
@@ -122,7 +123,12 @@ final class CommandeController
 
         if ($idCommande === null) {
             $this->app->response()->status(422);
-            $this->afficherFormulaire($erreur, $client, $notes, $saisies);
+            $this->afficherFormulaire(
+                $erreur,
+                $client,
+                $notes,
+                $saisies ?? [['produit' => '', 'quantite' => '']]
+            );
             return;
         }
 
@@ -163,27 +169,24 @@ final class CommandeController
     /**
      * @param mixed $produits
      * @param mixed $quantites
-     * @return list<array{produit:string,quantite:string}>
+     * @return list<array{produit:string,quantite:string}>|null
      */
-    private function saisies($produits, $quantites): array
+    private function saisies($produits, $quantites): ?array
     {
-        $produits = is_array($produits) ? array_values($produits) : [];
-        $quantites = is_array($quantites) ? array_values($quantites) : [];
+        if (!is_array($produits) || !is_array($quantites) || count($produits) !== count($quantites)) {
+            return null;
+        }
+        $produits = array_values($produits);
+        $quantites = array_values($quantites);
 
         $saisies = [];
-        for ($i = 0; $i < self::LIGNES_FORMULAIRE; $i++) {
+        for ($i = 0; $i < count($produits); $i++) {
             $saisies[] = [
-                'produit' => $this->texte($produits[$i] ?? ''),
-                'quantite' => $this->texte($quantites[$i] ?? ''),
+                'produit' => $this->texte($produits[$i]),
+                'quantite' => $this->texte($quantites[$i]),
             ];
         }
-        return $saisies;
-    }
-
-    /** @return list<array{produit:string,quantite:string}> */
-    private function lignesVides(): array
-    {
-        return array_fill(0, self::LIGNES_FORMULAIRE, ['produit' => '', 'quantite' => '']);
+        return $saisies === [] ? null : $saisies;
     }
 
     /** @param list<array{produit:string,quantite:string}> $lignes */

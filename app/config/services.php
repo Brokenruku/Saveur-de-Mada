@@ -64,6 +64,7 @@ if (DatabaseFactory::isEnabled($config)) {
 // PHP views
 // ---------------------------------------------------------------------------
 $app->view()->set('base_url', $config->baseUrl());
+$app->view()->set('csp_nonce', $nonce);
 
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)

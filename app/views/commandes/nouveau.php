@@ -4,6 +4,7 @@
 /** @var string $erreur */
 /** @var string $id_client */
 /** @var string $notes */
+/** @var string $csp_nonce */
 /** @var list<array{produit:string,quantite:string}> $lignes */
 /** @var list<array{id:int,nom:string}> $clients */
 /** @var list<array{id:int,nom:string,libelle_unite:string,prix_ariary:int}> $produits */
@@ -29,8 +30,9 @@ require __DIR__ . '/../layout/entete.php';
 
     <fieldset>
         <legend>Lignes de commande</legend>
+        <div id="lignes-commande">
         <?php foreach ($lignes as $i => $ligne): ?>
-            <p>
+            <p class="ligne-commande">
                 <select name="produit[]" aria-label="Produit <?= $i + 1 ?>">
                     <option value="">— Produit —</option>
                     <?php foreach ($produits as $produit): ?>
@@ -42,13 +44,18 @@ require __DIR__ . '/../layout/entete.php';
                 <input name="quantite[]" type="number" min="1" max="1000" aria-label="Quantité <?= $i + 1 ?>" value="<?= htmlspecialchars($ligne['quantite'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
             </p>
         <?php endforeach; ?>
+        </div>
+        <button type="button" id="ajouter-ligne" hidden>+ Ajouter une ligne</button>
+        <noscript>Active JavaScript pour ajouter plusieurs lignes.</noscript>
     </fieldset>
 
     <label for="notes">Notes</label>
     <textarea id="notes" name="notes" maxlength="1000"><?= htmlspecialchars($notes, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
 
+    <input type="hidden" name="lignes_fin" value="oui">
     <button type="submit">Créer la commande</button>
 </form>
 
 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Annuler</a></p>
+<script nonce="<?= htmlspecialchars($csp_nonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>assets/js/commande.js" defer></script>
 <?php require __DIR__ . '/../layout/pied.php'; ?>

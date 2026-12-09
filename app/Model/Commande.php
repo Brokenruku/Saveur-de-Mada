@@ -55,7 +55,7 @@ final class Commande extends ActiveRecord
             if ($client === false || $copies === []) {
                 $this->db->rollBack();
                 return null;
-            }
+            } 
 
             $reference = 'CMD-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
             $this->db->runQuery(
