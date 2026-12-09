@@ -156,6 +156,10 @@ final class ClientConsultationTest extends TestCase
         $liste = $view->fetch('clients/liste', [
             'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
         ]);
+        self::assertStringContainsString('href="/boutique/assets/css/auth.css"', $connexion);
+        self::assertStringContainsString('<body class="auth-page">', $connexion);
+        self::assertStringNotContainsString('assets/css/auth.css', $liste);
+        self::assertStringNotContainsString('class="auth-page"', $liste);
 
         self::assertStringContainsString('<title>Connexion — Saveur de Mada</title>', $connexion);
         self::assertStringContainsString('<title>Clients — Saveur de Mada</title>', $liste);
