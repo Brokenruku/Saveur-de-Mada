@@ -191,6 +191,8 @@ final class ClientConsultationTest extends TestCase
         self::assertStringContainsString('href="/boutique/assets/css/auth.css"', $connexion);
         self::assertStringContainsString('<body class="auth-page">', $connexion);
         self::assertStringNotContainsString('assets/css/auth.css', $liste);
+        self::assertStringContainsString('href="/boutique/assets/css/workspace.css"', $liste);
+        self::assertStringContainsString('<body class="workspace-page">', $liste);
         self::assertStringNotContainsString('class="auth-page"', $liste);
 
         self::assertStringContainsString('<title>Connexion — Saveur de Mada</title>', $connexion);

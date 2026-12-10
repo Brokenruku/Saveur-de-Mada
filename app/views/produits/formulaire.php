@@ -15,7 +15,7 @@ require __DIR__ . '/../layout/entete.php';
 <?php if ($erreur !== ''): ?>
     <p role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
 <?php endif; ?>
-<form method="post" action="<?= htmlspecialchars($action, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+<form class="workspace-form" method="post" action="<?= htmlspecialchars($action, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <label for="sku">Référence</label>
     <input id="sku" name="sku" value="<?= htmlspecialchars($champs['sku'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" required>

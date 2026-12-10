@@ -27,7 +27,7 @@ require __DIR__ . '/../layout/entete.php';
         </a>
     </p>
 
-    <form method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/<?= $client['id'] ?>/supprimer">
+    <form class="workspace-confirm" method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/<?= $client['id'] ?>/supprimer">
         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
         <label>
             <input type="checkbox" name="confirmation" value="oui" required>

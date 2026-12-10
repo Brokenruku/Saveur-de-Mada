@@ -29,7 +29,8 @@ $pasEtiquette = max(1, (int) ceil(count($ventes_par_jour) / 6));
 require __DIR__ . '/layout/entete.php';
 ?>
 <h1>Tableau de bord</h1>
-<form class="dashboard-filter" method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>tableau-de-bord">
+<form class="dashboard-filter workspace-filters" method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>tableau-de-bord">
+    <div>
     <label for="periode">Période</label>
     <select id="periode" name="periode">
         <option value="7_jours"<?= $periode === '7_jours' ? ' selected' : '' ?>>7 derniers jours</option>
@@ -38,10 +39,15 @@ require __DIR__ . '/layout/entete.php';
         <option value="12_mois"<?= $periode === '12_mois' ? ' selected' : '' ?>>12 derniers mois</option>
         <option value="personnalisee"<?= $periode === 'personnalisee' ? ' selected' : '' ?>>Période personnalisée</option>
     </select>
+    </div>
+    <div>
     <label for="date_debut">Du</label>
     <input id="date_debut" type="date" name="date_debut" value="<?= htmlspecialchars($date_debut, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    </div>
+    <div>
     <label for="date_fin">Au</label>
     <input id="date_fin" type="date" name="date_fin" value="<?= htmlspecialchars($date_fin, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    </div>
     <button type="submit">Appliquer</button>
 </form>
 <?php if ($erreur !== ''): ?>
@@ -100,7 +106,7 @@ require __DIR__ . '/layout/entete.php';
 
     <section aria-label="Commandes par statut pour la période">
         <h2>Commandes par statut</h2>
-        <table>
+        <div class="table-scroll" role="region" aria-label="Commandes par statut" tabindex="0"><table>
             <thead><tr><th>Statut</th><th>Nombre</th></tr></thead>
             <tbody>
             <?php foreach ($commandes_par_statut as $ligne): ?>
@@ -110,7 +116,7 @@ require __DIR__ . '/layout/entete.php';
                 </tr>
             <?php endforeach; ?>
             </tbody>
-        </table>
+        </table></div>
     </section>
 <?php endif; ?>
 <section aria-label="Résumé de l’activité">

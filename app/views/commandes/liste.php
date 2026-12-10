@@ -22,9 +22,10 @@ require __DIR__ . '/../layout/entete.php';
 ?>
 <h1>Commandes</h1>
 <?php if ($peut_gerer): ?>
-    <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/nouvelle">Créer une commande</a></p>
+    <p><a class="workspace-action" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/nouvelle">Créer une commande</a></p>
 <?php endif; ?>
-<form method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">
+<form class="workspace-filters" method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">
+    <div>
     <label for="statut">Filtrer par statut</label>
     <select id="statut" name="statut">
         <option value="tous"<?= $statut === 'tous' ? ' selected' : '' ?>>Tous les statuts</option>
@@ -33,12 +34,14 @@ require __DIR__ . '/../layout/entete.php';
         <option value="completed"<?= $statut === 'completed' ? ' selected' : '' ?>>Terminée</option>
         <option value="cancelled"<?= $statut === 'cancelled' ? ' selected' : '' ?>>Annulée</option>
     </select>
-
+    </div>
+    <div>
     <label for="tri">Trier par date</label>
     <select id="tri" name="tri">
         <option value="date_desc"<?= $tri === 'date_desc' ? ' selected' : '' ?>>Plus récentes</option>
         <option value="date_asc"<?= $tri === 'date_asc' ? ' selected' : '' ?>>Plus anciennes</option>
     </select>
+    </div>
     <button type="submit">Appliquer</button>
     <?php if ($statut !== 'tous' || $tri !== 'date_desc'): ?>
         <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Effacer les filtres</a>
@@ -48,7 +51,7 @@ require __DIR__ . '/../layout/entete.php';
 <?php if ($commandes === []): ?>
     <p>Aucune commande ne correspond à ces critères.</p>
 <?php else: ?>
-    <table>
+    <div class="table-scroll" role="region" aria-label="Liste des commandes" tabindex="0"><table>
         <thead><tr><th>Référence</th><th>Client</th><th>Statut</th><th>Date</th><th>Total (Ar)</th><?php if ($peut_changer_statut ?? false): ?><th>Actions</th><?php endif; ?></tr></thead>
         <tbody>
         <?php foreach ($commandes as $commande): ?>
@@ -64,7 +67,7 @@ require __DIR__ . '/../layout/entete.php';
             </tr>
         <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
 <?php endif; ?>
 <?php if ($total_pages > 1): ?>
     <nav aria-label="Pagination des commandes">

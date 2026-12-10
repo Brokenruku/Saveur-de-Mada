@@ -21,7 +21,7 @@ require __DIR__ . '/../layout/entete.php';
     <dt>Notes</dt>
     <dd><?= htmlspecialchars($commande['notes'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd>
 </dl>
-<table>
+<div class="table-scroll" role="region" aria-label="Lignes de commande" tabindex="0"><table>
     <thead><tr><th>Produit</th><th>Unité</th><th>Quantité</th><th>Prix unitaire (Ar)</th><th>Sous-total (Ar)</th></tr></thead>
     <tbody>
     <?php foreach ($lignes as $ligne): ?>
@@ -34,7 +34,7 @@ require __DIR__ . '/../layout/entete.php';
         </tr>
     <?php endforeach; ?>
     </tbody>
-</table>
+</table></div>
 <p><strong>Total : <?= number_format($commande['total'], 0, ',', ' ') ?> Ar</strong></p>
 <?php if (($peut_modifier ?? false) && $commande['statut'] === 'draft'): ?>
     <p>

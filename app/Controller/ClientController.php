@@ -39,7 +39,6 @@ final class ClientController
         if (!$this->peutConsulter()) {
             return;
         }
-
         $query = $this->app->request()->query;
         $valeurRecherche = $query->__get('q');
         $recherche = is_string($valeurRecherche) ? trim($valeurRecherche) : '';

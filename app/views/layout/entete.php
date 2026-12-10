@@ -23,9 +23,12 @@
     <?php if (!empty($style_catalogue)): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>assets/css/catalogue.css">
     <?php endif; ?>
+    <?php if (empty($style_auth) && empty($style_catalogue)): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>assets/css/workspace.css">
+    <?php endif; ?>
 </head>
 
-<body<?= !empty($style_auth) ? ' class="auth-page"' : (!empty($style_catalogue) ? ' class="catalogue-page"' : '') ?>>
+<body<?= !empty($style_auth) ? ' class="auth-page"' : (!empty($style_catalogue) ? ' class="catalogue-page"' : ' class="workspace-page"') ?>>
     <header>
         <nav>
             <a class="site-brand" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Saveur de Mada</a>
