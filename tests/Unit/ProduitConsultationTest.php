@@ -469,5 +469,6 @@ final class ProduitConsultationTest extends TestCase
             [$id, $roles[$role], 'Utilisateur de test', 'produit-' . $id . '@example.test', 'hash']
         );
         $this->session->set('utilisateur_id', $id);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash'));
     }
 }

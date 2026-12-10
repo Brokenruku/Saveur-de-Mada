@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Command\MigrateCommand;
 use App\Controller\AuthentificationController;
 use App\Model\TentativeConnexion;
+use App\Model\ReinitialisationMotDePasse;
 use App\Model\Utilisateur;
 use App\Service\Authentification;
 use App\Service\Autorisation;
@@ -194,6 +195,21 @@ final class AuthentificationTest extends TestCase
         self::assertFalse(password_verify('motdepasse123', $hash));
         self::assertTrue(password_verify('nouveaumotdepasse', $hash));
         self::assertFalse($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        self::assertTrue($this->auth->connecter('marie@example.test', 'nouveaumotdepasse', '127.0.0.1'));
+    }
+
+    public function testResetInvalidatesAnExistingSession(): void
+    {
+        $sql = file_get_contents(__DIR__ . '/../../migrations/20261210150000_demandes_reinitialisation.sql');
+        self::assertIsString($sql);
+        $this->db->exec($sql);
+        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
+        self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        $jeton = hash('sha256', 'jeton');
+        $reinitialisation = new ReinitialisationMotDePasse($this->db);
+        self::assertTrue($reinitialisation->creerDemande('marie@example.test', '127.0.0.1', $jeton));
+        self::assertTrue($reinitialisation->reinitialiser($jeton, password_hash('nouveaumotdepasse', PASSWORD_DEFAULT)));
+        self::assertNull($this->auth->utilisateur());
         self::assertTrue($this->auth->connecter('marie@example.test', 'nouveaumotdepasse', '127.0.0.1'));
     }
 

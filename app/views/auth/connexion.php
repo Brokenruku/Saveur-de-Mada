@@ -4,6 +4,7 @@
 /** @var string $email */
 /** @var string $erreur */
 /** @var bool $inscription */
+/** @var bool $reinitialise */
 /** @var bool $visiteur */
 $titre = 'Connexion';
 $style_auth = true;
@@ -23,6 +24,7 @@ require __DIR__ . '/../layout/entete.php';
             <h1 id="auth-titre">Connexion</h1>
             <p class="auth-intro">Connectez-vous pour accéder à votre espace.</p>
             <?php if ($inscription): ?><p class="auth-message auth-success" role="status">Compte créé. Vous pouvez vous connecter.</p><?php endif; ?>
+            <?php if ($reinitialise): ?><p class="auth-message auth-success" role="status">Mot de passe modifié. Vous pouvez vous connecter.</p><?php endif; ?>
             <?php if ($erreur !== ''): ?><p class="auth-message auth-error" role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><?php endif; ?>
             <form class="auth-form" method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>connexion">
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
@@ -31,6 +33,7 @@ require __DIR__ . '/../layout/entete.php';
                 <button class="auth-button" type="submit">Se connecter <span aria-hidden="true">↗</span></button>
             </form>
             <div class="auth-links">
+                <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>mot-de-passe-oublie">Mot de passe oublié ?</a></p>
                 <p>Pas encore de compte ? <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>inscription">Créer un compte</a></p>
                 <?php if ($visiteur): ?><p><a class="auth-visitor" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Continuer en tant que visiteur <span aria-hidden="true">→</span></a></p><?php endif; ?>
             </div>

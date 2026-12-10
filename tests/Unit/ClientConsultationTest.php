@@ -181,7 +181,7 @@ final class ClientConsultationTest extends TestCase
         $view->set('csrf_deconnexion', '');
         $connexion = $view->fetch('auth/connexion', [
             'base_url' => '/boutique/', 'csrf' => 'jeton', 'email' => '',
-            'erreur' => '', 'inscription' => false, 'visiteur' => true,
+            'erreur' => '', 'inscription' => false, 'reinitialise' => false, 'visiteur' => true,
         ]);
         $liste = $view->fetch('clients/liste', [
             'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
@@ -364,6 +364,7 @@ final class ClientConsultationTest extends TestCase
             [$roleId, 'Test', 'test@example.test', 'hash']
         );
         $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash'));
     }
 
     /** @dataProvider rolesNavigation */

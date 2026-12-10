@@ -61,6 +61,7 @@ final class CompteControllerTest extends TestCase
     public function testAdministratorCanListAccountsAndPromoteAnotherAccount(): void
     {
         $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', (string) $this->utilisateurs->hashMotDePasseActif(1)));
         $request = new Request();
         $this->app = $this->creerApp($request, ['render']);
         $this->app->expects(self::once())->method('render')->with(
@@ -98,6 +99,7 @@ final class CompteControllerTest extends TestCase
     public function testAdministratorCannotChangeOwnAccessAndManagerCannotManageAccounts(): void
     {
         $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', (string) $this->utilisateurs->hashMotDePasseActif(1)));
         $request = new Request();
         $request->data->setData(['csrf' => $this->auth->jetonCsrf(), 'role' => 'user', 'est_actif' => '0']);
         $this->app = $this->creerApp($request, ['halt']);
@@ -106,6 +108,7 @@ final class CompteControllerTest extends TestCase
 
         self::assertTrue($this->utilisateurs->attribuerRole('user@example.test', 'manager'));
         $this->session->set('utilisateur_id', 2);
+        $this->session->set('auth_empreinte', hash('sha256', (string) $this->utilisateurs->hashMotDePasseActif(2)));
         $request = new Request();
         $this->app = $this->creerApp($request, ['halt']);
         $this->app->expects(self::once())->method('halt')->with(403, 'Accès interdit.');

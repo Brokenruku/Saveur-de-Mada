@@ -195,28 +195,45 @@ final class Utilisateur extends ActiveRecord
         string $hashActuel,
         ?string $nouveauHash
     ): bool {
-        if ($nouveauHash === null) {
-            $resultat = $this->db->runQuery(
-                'UPDATE utilisateurs
-                 SET nom = ?, email = ?, modifie_le = CURRENT_TIMESTAMP
-                 WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
-                   AND NOT EXISTS (
-                       SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
-                   )',
-                [$nom, $email, $id, $hashActuel, $email, $id]
-            );
-        } else {
-            $resultat = $this->db->runQuery(
-                'UPDATE utilisateurs
-                 SET nom = ?, email = ?, mot_de_passe_hash = ?, modifie_le = CURRENT_TIMESTAMP
-                 WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
-                   AND NOT EXISTS (
-                       SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
-                   )',
-                [$nom, $email, $nouveauHash, $id, $hashActuel, $email, $id]
-            );
-        }
+        $this->db->beginTransaction();
+        try {
+            if ($nouveauHash === null) {
+                $resultat = $this->db->runQuery(
+                    'UPDATE utilisateurs
+                     SET nom = ?, email = ?, modifie_le = CURRENT_TIMESTAMP
+                     WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
+                       AND NOT EXISTS (
+                           SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
+                       )',
+                    [$nom, $email, $id, $hashActuel, $email, $id]
+                );
+            } else {
+                $resultat = $this->db->runQuery(
+                    'UPDATE utilisateurs
+                     SET nom = ?, email = ?, mot_de_passe_hash = ?, modifie_le = CURRENT_TIMESTAMP
+                     WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
+                       AND NOT EXISTS (
+                           SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
+                       )',
+                    [$nom, $email, $nouveauHash, $id, $hashActuel, $email, $id]
+                );
+            }
 
-        return $resultat->rowCount() === 1;
+            $modifie = $resultat->rowCount() === 1;
+            if ($modifie) {
+                $this->db->runQuery(
+                    "UPDATE jetons_utilisateur SET utilise_le = CURRENT_TIMESTAMP
+                     WHERE id_utilisateur = ? AND objectif = 'password_reset' AND utilise_le IS NULL",
+                    [$id]
+                );
+            }
+            $this->db->commit();
+            return $modifie;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 }

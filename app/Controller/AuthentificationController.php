@@ -65,7 +65,7 @@ final class AuthentificationController
 
     public function formulaireConnexion(): void
     {
-        $this->afficherConnexion('', '', $this->auth->inscriptionConfirmee());
+        $this->afficherConnexion('', '', $this->auth->inscriptionConfirmee(), $this->app->request()->query->__get('reinitialise') === '1');
     }
 
     public function connexion(): void
@@ -221,10 +221,10 @@ final class AuthentificationController
         ]);
     }
 
-    private function afficherConnexion(string $email, string $erreur, bool $inscription): void
+    private function afficherConnexion(string $email, string $erreur, bool $inscription, bool $reinitialise = false): void
     {
         $this->app->render('auth/connexion', [
-            'email' => $email, 'erreur' => $erreur, 'inscription' => $inscription,
+            'email' => $email, 'erreur' => $erreur, 'inscription' => $inscription, 'reinitialise' => $reinitialise,
             'csrf' => $this->auth->jetonCsrf(), 'visiteur' => $this->auth->utilisateur() === null,
         ]);
     }

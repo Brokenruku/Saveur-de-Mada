@@ -71,6 +71,7 @@ final class TableauBordControllerTest extends TestCase
                 (3, 1, 'Poivre', 'sachet', 3, 100)");
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_tableau_test_']);
         $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash'));
         $this->auth = new Authentification(
             new Utilisateur($this->db),
             new TentativeConnexion($this->db),

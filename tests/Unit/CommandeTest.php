@@ -50,6 +50,7 @@ final class CommandeTest extends TestCase
         );
         $this->commandes = new Commande($this->db);
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_commandes_test_']);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash'));
         $this->auth = new Authentification(new Utilisateur($this->db), new TentativeConnexion($this->db), $this->session);
     }
 

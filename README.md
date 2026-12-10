@@ -59,3 +59,17 @@ composer start
 ```
 
 Ouvrir <http://localhost:8000> sur navigateur
+
+## Mot de passe oublié (développement uniquement)
+
+Après `php runway migrate`, le lien « Mot de passe oublié ? » crée un message simulé
+dans `app/cache/reinitialisation/`. Aucun e-mail réel n'est envoyé : ouvrez le
+fichier le plus récent et ajoutez son chemin à l'adresse locale de l'application.
+Le lien expire après 30 minutes et ne fonctionne qu'une fois ; une nouvelle demande
+invalide le précédent. Les demandes sont limitées par adresse et par IP.
+Après changement de mot de passe, les sessions déjà connectées sont déconnectées.
+
+Ces fichiers contiennent des liens confidentiels : protégez l'accès au dossier,
+ne les partagez pas et supprimez-les après utilisation. Sous Windows, limitez les
+autorisations du dossier au compte qui lance le serveur. Cette simulation est
+désactivée hors de `APP_ENV=development` et ne convient pas à la production.

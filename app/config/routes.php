@@ -13,6 +13,7 @@ use App\Controller\ClientController;
 use App\Controller\CompteController;
 use App\Controller\CommandeController;
 use App\Controller\ProduitController;
+use App\Controller\ReinitialisationController;
 use App\Controller\TableauBordController;
 use App\Middleware\NavigationMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -31,6 +32,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/inscription', [AuthentificationController::class, 'inscription']);
         $router->get('/connexion', [AuthentificationController::class, 'formulaireConnexion']);
         $router->post('/connexion', [AuthentificationController::class, 'connexion']);
+        $router->get('/mot-de-passe-oublie', [ReinitialisationController::class, 'formulaireDemande']);
+        $router->post('/mot-de-passe-oublie', [ReinitialisationController::class, 'demander']);
+        $router->get('/reinitialiser-mot-de-passe', [ReinitialisationController::class, 'formulaireNouveauMotDePasse']);
+        $router->post('/reinitialiser-mot-de-passe', [ReinitialisationController::class, 'modifierMotDePasse']);
         $router->post('/deconnexion', [AuthentificationController::class, 'deconnexion']);
         $router->get('/espace', [AuthentificationController::class, 'espace']);
         $router->post('/espace', [AuthentificationController::class, 'modifierCompte']);

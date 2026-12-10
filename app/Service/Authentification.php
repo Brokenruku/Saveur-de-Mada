@@ -86,6 +86,7 @@ final class Authentification
 
         $this->session->regenerate(true);
         $this->session->set('utilisateur_id', (int) $utilisateur['id']);
+        $this->session->set('auth_empreinte', hash('sha256', $hash));
         $this->session->delete('csrf');
         return true;
     }
@@ -99,8 +100,12 @@ final class Authentification
         }
 
         $utilisateur = $this->utilisateurs->trouverActifParId($id);
-        if ($utilisateur === null) {
+        $hash = $this->utilisateurs->hashMotDePasseActif($id);
+        $empreinte = $this->session->get('auth_empreinte');
+        if ($utilisateur === null || $hash === null || !is_string($empreinte)
+            || !hash_equals(hash('sha256', $hash), $empreinte)) {
             $this->session->delete('utilisateur_id');
+            $this->session->delete('auth_empreinte');
             return null;
         }
 
@@ -138,6 +143,7 @@ final class Authentification
         if ($modifie && $nouveauHash !== null) {
             $this->session->regenerate(true);
             $this->session->delete('csrf');
+            $this->session->set('auth_empreinte', hash('sha256', $nouveauHash));
         }
 
         return $modifie;
