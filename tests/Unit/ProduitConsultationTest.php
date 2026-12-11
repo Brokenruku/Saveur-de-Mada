@@ -33,7 +33,7 @@ final class ProduitConsultationTest extends TestCase
         $this->db = DatabaseFactory::create(new Config([
             'database' => ['driver' => 'sqlite', 'file_path' => ':memory:'],
         ]));
-        foreach (['20261207000000_epices.sql', '20261208110000_images_produits.sql', '20261208120000_catalogue_images.sql'] as $fichier) {
+        foreach (['20261207000000_epices.sql', '20261208110000_images_produits.sql', '20261208120000_catalogue_images.sql', '20261211100000_corbeille_produits.sql'] as $fichier) {
             $sql = file_get_contents(__DIR__ . '/../../migrations/' . $fichier);
             self::assertIsString($sql);
             $this->db->exec($sql);

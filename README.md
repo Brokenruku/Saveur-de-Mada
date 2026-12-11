@@ -60,13 +60,21 @@ composer start
 
 Ouvrir <http://localhost:8000> sur navigateur
 
-## Corbeille des clients
+## Corbeille des clients et des produits
 
 L'administrateur peut restaurer un client depuis la liste des clients ou le supprimer
 définitivement après confirmation. La restauration ne modifie pas ses commandes ;
 la suppression définitive est bloquée si des commandes existent. Aucune suppression
 automatique. Ces actions sont enregistrées dans `journaux_audit` ; l'écran du journal
 n'est pas encore disponible.
+
+Les gestionnaires peuvent supprimer logiquement un produit après confirmation.
+La même corbeille permet aux administrateurs de restaurer les produits ou de
+confirmer leur suppression définitive. Cette dernière conserve toujours la ligne
+et son nom pour l'historique des commandes, mais interdit toute restauration et
+nouvelle commande. La restauration ne modifie pas les commandes ; l'état métier
+`est_actif` est conservé. Les suppressions et restaurations de produits sont
+journalisées. Appliquez la nouvelle migration avec `php runway migrate`.
 
 ## Mot de passe oublié (développement uniquement)
 

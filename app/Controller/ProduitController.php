@@ -99,10 +99,75 @@ final class ProduitController
             return;
         }
 
+        $peutGerer = $this->utilisateurPeutGerer();
         $this->app->render('produits/detail', [
             'produit' => $produit,
-            'peut_gerer' => $this->utilisateurPeutGerer(),
+            'peut_gerer' => $peutGerer,
+            'csrf' => $peutGerer ? $this->auth->jetonCsrf() : '',
         ]);
+    }
+
+    /** @param string|int $id */
+    public function supprimer($id): void
+    {
+        if (!$this->peutGerer() || !$this->csrfValide()) {
+            return;
+        }
+        if ($this->app->request()->data->__get('confirmation') !== 'oui') {
+            $this->app->halt(422, 'Confirme la suppression du produit.');
+            return;
+        }
+        $produit = $this->trouverActifDepuisRoute($id);
+        $utilisateur = $this->auth->utilisateur();
+        if ($produit === null || $utilisateur === null) {
+            return;
+        }
+        if (!$this->produits->supprimer($produit['id'], $utilisateur['id'])) {
+            $this->app->response()->status(404);
+            $this->app->render('produits/introuvable');
+            return;
+        }
+        $this->rediriger('');
+    }
+
+    /** @param string|int $id */
+    public function restaurer($id): void
+    {
+        $this->actionCorbeille($id, true);
+    }
+
+    /** @param string|int $id */
+    public function supprimerDefinitivement($id): void
+    {
+        $this->actionCorbeille($id, false);
+    }
+
+    /** @param string|int $id */
+    private function actionCorbeille($id, bool $restaurer): void
+    {
+        $utilisateur = $this->auth->utilisateur();
+        if ($utilisateur === null) {
+            $this->rediriger('connexion');
+            return;
+        }
+        if (!$this->autorisation->permet($utilisateur['role'], 'corbeille.gerer')) {
+            $this->app->halt(403, 'Accès interdit.');
+            return;
+        }
+        if (!$this->csrfValide()) {
+            return;
+        }
+        if (!$restaurer && $this->app->request()->data->__get('confirmation') !== 'oui') {
+            $this->app->halt(422, 'Confirme la suppression définitive du produit.');
+            return;
+        }
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($identifiant === false || !$this->produits->traiterCorbeille((int) $identifiant, $utilisateur['id'], $restaurer)) {
+            $this->app->response()->status(404);
+            $this->app->render('produits/introuvable');
+            return;
+        }
+        $this->rediriger('clients/corbeille?etat=' . ($restaurer ? 'produit_restaure' : 'produit_supprime'));
     }
 
     public function formulaireCreation(): void

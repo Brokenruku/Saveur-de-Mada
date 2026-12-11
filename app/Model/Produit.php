@@ -30,7 +30,8 @@ final class Produit extends ActiveRecord
         $filtre = $this->filtreRecherche($recherche, $categorieId);
         $sql = 'SELECT p.id, p.nom, c.nom AS categorie, p.prix_ariary, p.libelle_unite, p.image
                 FROM produits p JOIN categories c ON c.id = p.id_categorie
-                WHERE p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL'
+                WHERE p.supprime_le IS NULL AND p.suppression_definitive_le IS NULL
+                  AND p.est_actif = 1 AND c.supprime_le IS NULL'
             . $filtre['sql']
             . ' ORDER BY ' . $this->clauseTri($tri);
         $parametres = $filtre['parametres'];
@@ -66,7 +67,8 @@ final class Produit extends ActiveRecord
             'SELECT p.id, p.id_categorie, p.sku, p.nom, c.nom AS categorie, p.description, p.origine,
                     p.prix_ariary, p.quantite_stock, p.libelle_unite, p.image
              FROM produits p JOIN categories c ON c.id = p.id_categorie
-             WHERE p.id = ? AND p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL',
+             WHERE p.id = ? AND p.supprime_le IS NULL AND p.suppression_definitive_le IS NULL
+               AND p.est_actif = 1 AND c.supprime_le IS NULL',
             [$id]
         )->fetch(PDO::FETCH_ASSOC);
 
@@ -126,7 +128,7 @@ final class Produit extends ActiveRecord
             'UPDATE produits
              SET id_categorie = ?, sku = ?, nom = ?, description = ?, origine = ?, libelle_unite = ?,
                  prix_ariary = ?, quantite_stock = ?, image = ?, modifie_le = CURRENT_TIMESTAMP
-             WHERE id = ? AND supprime_le IS NULL AND est_actif = 1',
+             WHERE id = ? AND supprime_le IS NULL AND suppression_definitive_le IS NULL AND est_actif = 1',
             [
                 $categorieId,
                 $sku,
@@ -160,7 +162,8 @@ final class Produit extends ActiveRecord
         $total = $this->db->runQuery(
             'SELECT COUNT(*)
              FROM produits p JOIN categories c ON c.id = p.id_categorie
-             WHERE p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL'
+             WHERE p.supprime_le IS NULL AND p.suppression_definitive_le IS NULL
+               AND p.est_actif = 1 AND c.supprime_le IS NULL'
                 . $filtre['sql'],
             $filtre['parametres']
         )->fetchColumn();
@@ -181,6 +184,74 @@ final class Produit extends ActiveRecord
         }
 
         return $categories;
+    }
+
+    public function supprimer(int $id, int $acteur): bool
+    {
+        return $this->transitionCorbeille(
+            'UPDATE produits SET supprime_le = CURRENT_TIMESTAMP, modifie_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL AND suppression_definitive_le IS NULL AND est_actif = 1
+               AND EXISTS (SELECT 1 FROM categories WHERE id = produits.id_categorie AND supprime_le IS NULL)',
+            $id,
+            $acteur,
+            'suppression'
+        );
+    }
+
+    /** @return list<array{id:int,nom:string,sku:string,supprime_le:string}> */
+    public function listerSupprimes(): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT id, nom, sku, supprime_le FROM produits
+             WHERE supprime_le IS NOT NULL AND suppression_definitive_le IS NULL
+             ORDER BY supprime_le DESC, id DESC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $produits = [];
+        foreach ($lignes as $ligne) {
+            $produits[] = [
+                'id' => (int) $ligne['id'],
+                'nom' => (string) $ligne['nom'],
+                'sku' => (string) $ligne['sku'],
+                'supprime_le' => (string) $ligne['supprime_le'],
+            ];
+        }
+        return $produits;
+    }
+
+    public function traiterCorbeille(int $id, int $acteur, bool $restaurer): bool
+    {
+        $modification = $restaurer
+            ? 'supprime_le = NULL'
+            : 'suppression_definitive_le = CURRENT_TIMESTAMP';
+        return $this->transitionCorbeille(
+            'UPDATE produits SET ' . $modification . ', modifie_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NOT NULL AND suppression_definitive_le IS NULL',
+            $id,
+            $acteur,
+            $restaurer ? 'restauration' : 'suppression_definitive'
+        );
+    }
+
+    private function transitionCorbeille(string $sql, int $id, int $acteur, string $action): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            if ($this->db->runQuery($sql, [$id])->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+            $this->db->runQuery(
+                'INSERT INTO journaux_audit (id_acteur, action, type_entite, id_entite) VALUES (?, ?, ?, ?)',
+                [$acteur, $action, 'produit', $id]
+            );
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**

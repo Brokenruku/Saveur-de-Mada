@@ -65,6 +65,16 @@ body.workspace-page > main {
     color: #234a37;
     box-shadow: none;
 }
+.corbeille-section {
+    min-width: 0;
+    padding: clamp(20px, 3vw, 32px);
+    border: 1px solid #e8dfd5;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 36px rgba(96, 48, 16, .05);
+}
+.corbeille-section > p { margin-bottom: 0; color: #705b4d; }
+.corbeille-section .table-scroll { margin-bottom: 0; box-shadow: none; }
 .corbeille-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .corbeille-actions form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .workspace-page main button:hover, .workspace-page main a.workspace-action:hover {

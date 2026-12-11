@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Client;
+use App\Model\Produit;
 use App\Service\Authentification;
 use App\Service\Autorisation;
 use App\Utils\Config;
@@ -19,19 +20,22 @@ final class ClientController
     private Authentification $auth;
     private Autorisation $autorisation;
     private Config $config;
+    private Produit $produits;
 
     public function __construct(
         Engine $app,
         Client $clients,
         Authentification $auth,
         Autorisation $autorisation,
-        Config $config
+        Config $config,
+        Produit $produits
     ) {
         $this->app = $app;
         $this->clients = $clients;
         $this->auth = $auth;
         $this->autorisation = $autorisation;
         $this->config = $config;
+        $this->produits = $produits;
     }
 
     public function liste(): void
@@ -101,9 +105,12 @@ final class ClientController
         $messages = [
             'restaure' => 'Client restauré.',
             'supprime' => 'Client supprimé définitivement.',
+            'produit_restaure' => 'Produit restauré.',
+            'produit_supprime' => 'Produit supprimé définitivement.',
         ];
-        $this->app->render('clients/corbeille', [
+        $this->app->render('layout/corbeille', [
             'clients' => $this->clients->listerSupprimes(),
+            'produits' => $this->produits->listerSupprimes(),
             'csrf' => $this->auth->jetonCsrf(),
             'message' => is_string($etat) ? ($messages[$etat] ?? '') : '',
         ]);

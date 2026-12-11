@@ -68,7 +68,8 @@ final class Commande extends ActiveRecord
                 $produit = $this->db->runQuery(
                     'SELECT p.id, p.nom, p.libelle_unite, p.prix_ariary
                      FROM produits p JOIN categories c ON c.id = p.id_categorie
-                     WHERE p.id = ? AND p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL',
+                     WHERE p.id = ? AND p.supprime_le IS NULL AND p.suppression_definitive_le IS NULL
+                       AND p.est_actif = 1 AND c.supprime_le IS NULL',
                     [$ligne['id_produit']]
                 )->fetch(PDO::FETCH_ASSOC);
                 if (!is_array($produit)) {
@@ -147,7 +148,8 @@ final class Commande extends ActiveRecord
                 $produit = $this->db->runQuery(
                     'SELECT p.id, p.nom, p.libelle_unite, p.prix_ariary
                      FROM produits p JOIN categories c ON c.id = p.id_categorie
-                     WHERE p.id = ? AND p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL',
+                     WHERE p.id = ? AND p.supprime_le IS NULL AND p.suppression_definitive_le IS NULL
+                       AND p.est_actif = 1 AND c.supprime_le IS NULL',
                     [$ligne['id_produit']]
                 )->fetch(PDO::FETCH_ASSOC);
                 if (!is_array($produit)) {
@@ -426,7 +428,8 @@ final class Commande extends ActiveRecord
         $lignes = $this->db->runQuery(
             'SELECT p.id, p.nom, p.libelle_unite, p.prix_ariary
              FROM produits p JOIN categories c ON c.id = p.id_categorie
-             WHERE p.supprime_le IS NULL AND p.est_actif = 1 AND c.supprime_le IS NULL
+             WHERE p.supprime_le IS NULL AND p.suppression_definitive_le IS NULL
+               AND p.est_actif = 1 AND c.supprime_le IS NULL
              ORDER BY p.nom, p.id'
         )->fetchAll(PDO::FETCH_ASSOC);
 

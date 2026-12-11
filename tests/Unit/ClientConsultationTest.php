@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Controller\ClientController;
 use App\Middleware\NavigationMiddleware;
 use App\Model\Client;
+use App\Model\Produit;
 use App\Model\TentativeConnexion;
 use App\Model\Utilisateur;
 use App\Service\Authentification;
@@ -36,6 +37,9 @@ final class ClientConsultationTest extends TestCase
         $schema = file_get_contents(__DIR__ . '/../../migrations/20261207000000_epices.sql');
         self::assertIsString($schema);
         $this->db->exec($schema);
+        $migration = file_get_contents(__DIR__ . '/../../migrations/20261211100000_corbeille_produits.sql');
+        self::assertIsString($migration);
+        $this->db->exec($migration);
         $this->clients = new Client($this->db);
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_clients_test_']);
         $this->auth = new Authentification(new Utilisateur($this->db), new TentativeConnexion($this->db), $this->session);
@@ -131,7 +135,7 @@ final class ClientConsultationTest extends TestCase
             })
         );
 
-        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db));
         $controller->formulaireCreation();
     }
 
@@ -182,7 +186,7 @@ final class ClientConsultationTest extends TestCase
             ->addMethods(['halt', 'render'])->getMock();
         $app->expects(self::exactly(3))->method('halt')->with(403, 'Accès interdit.');
         $app->expects(self::never())->method('render');
-        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db));
         $controller->corbeille();
         $controller->restaurer('1');
         $controller->supprimerDefinitivement('1');
@@ -207,7 +211,7 @@ final class ClientConsultationTest extends TestCase
             [403, 'Formulaire expiré ou invalide.'],
             [422, 'Confirme la suppression définitive du client.']
         );
-        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db));
         $controller->restaurer('10');
         $request->data->setData(['csrf' => $this->auth->jetonCsrf()]);
         $controller->supprimerDefinitivement('10');
@@ -230,7 +234,7 @@ final class ClientConsultationTest extends TestCase
             })
         );
 
-        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db));
         $controller->formulaireModification('10');
     }
 
@@ -289,7 +293,7 @@ final class ClientConsultationTest extends TestCase
                 return $data['client']['id'] === 10;
             })]
         );
-        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db));
         $controller->liste();
         $controller->detail('10');
     }
@@ -362,7 +366,7 @@ final class ClientConsultationTest extends TestCase
             })
         );
 
-        (new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([])))->liste();
+        (new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db)))->liste();
     }
 
     /** @return array<string,array{int}> */
@@ -381,7 +385,7 @@ final class ClientConsultationTest extends TestCase
         $app->method('request')->willReturn($request);
         $app->expects(self::once())->method('render')->with('clients/liste');
         $app->expects(self::never())->method('halt');
-        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db));
         $controller->liste();
     }
 
@@ -397,7 +401,7 @@ final class ClientConsultationTest extends TestCase
         $app->method('response')->willReturn($response);
         $app->expects(self::never())->method('render');
         $controller = new ClientController(
-            $app, $this->clients, $this->auth, new Autorisation(), new Config(['app' => ['base_url' => '/boutique']])
+            $app, $this->clients, $this->auth, new Autorisation(), new Config(['app' => ['base_url' => '/boutique']]), new Produit($this->db)
         );
         $controller->liste();
         $controller->detail('1');
@@ -414,7 +418,7 @@ final class ClientConsultationTest extends TestCase
             ->addMethods(['response', 'render'])->getMock();
         $app->method('response')->willReturn($response);
         $app->expects(self::exactly(3))->method('render')->with('clients/introuvable');
-        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]), new Produit($this->db));
         $controller->detail('1');
         $controller->detail('999');
         $controller->detail('9999999999999999999999999');

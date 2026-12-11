@@ -25,6 +25,9 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/', [ProduitController::class, 'liste']);
         $router->get('/produits/nouveau', [ProduitController::class, 'formulaireCreation']);
         $router->post('/produits', [ProduitController::class, 'creer']);
+        $router->post('/produits/corbeille/@id:[0-9]+/restaurer', [ProduitController::class, 'restaurer']);
+        $router->post('/produits/corbeille/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimerDefinitivement']);
+        $router->post('/produits/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimer']);
         $router->get('/produits/@id:[0-9]+/modifier', [ProduitController::class, 'formulaireModification']);
         $router->post('/produits/@id:[0-9]+/modifier', [ProduitController::class, 'modifier']);
         $router->get('/produits/@id:[0-9]+', [ProduitController::class, 'detail']);

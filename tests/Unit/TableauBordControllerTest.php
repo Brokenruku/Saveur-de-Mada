@@ -49,6 +49,9 @@ final class TableauBordControllerTest extends TestCase
         $apply = new \ReflectionMethod(MigrateCommand::class, 'applyMigration');
         $apply->setAccessible(true);
         $apply->invoke(new MigrateCommand([]), $this->db, 'spices.sql', $sql);
+        $migration = file_get_contents(__DIR__ . '/../../migrations/20261211100000_corbeille_produits.sql');
+        self::assertIsString($migration);
+        $this->db->exec($migration);
 
         $this->db->exec("INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash)
             VALUES (1, 2, 'Gestionnaire', 'manager@example.test', 'hash')");

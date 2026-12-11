@@ -32,7 +32,7 @@ final class CommandeTest extends TestCase
         $this->db = DatabaseFactory::create(new Config([
             'database' => ['driver' => 'sqlite', 'file_path' => ':memory:'],
         ]));
-        foreach (['20261207000000_epices', '20261208110000_images_produits'] as $m) {
+        foreach (['20261207000000_epices', '20261208110000_images_produits', '20261211100000_corbeille_produits'] as $m) {
             $sql = file_get_contents(__DIR__ . '/../../migrations/' . $m . '.sql');
             self::assertIsString($sql);
             $this->db->exec($sql);

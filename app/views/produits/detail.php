@@ -2,6 +2,7 @@
 
 /** @var string $base_url */
 /** @var bool $peut_gerer */
+/** @var string $csrf */
 /** @var array{id:int,id_categorie:int,sku:string,nom:string,categorie:string,description:?string,origine:?string,prix_ariary:int,quantite_stock:int,libelle_unite:string,image:?string} $produit */
 $titre = $produit['nom'];
 require __DIR__ . '/../layout/entete.php';
@@ -39,6 +40,11 @@ require __DIR__ . '/../layout/entete.php';
 </dl>
 <?php if ($peut_gerer): ?>
     <p><a class="workspace-action" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>produits/<?= $produit['id'] ?>/modifier">Modifier ce produit</a></p>
+    <form class="workspace-confirm" method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>produits/<?= $produit['id'] ?>/supprimer">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+        <label><input type="checkbox" name="confirmation" value="oui" required> Je confirme la suppression de ce produit.</label>
+        <button class="workspace-outline" type="submit">Supprimer</button>
+    </form>
 <?php endif; ?>
 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour à la liste des produits</a></p>
 </div>

@@ -33,6 +33,7 @@ final class NavigationMiddleware
             $this->autorisation->permet($role, 'tableau_bord.consulter')
         );
         $this->app->view()->set('peut_gerer_comptes', $this->autorisation->permet($role, 'comptes.gerer'));
+        $this->app->view()->set('peut_gerer_corbeille', $this->autorisation->permet($role, 'corbeille.gerer'));
         $estConnecte = $utilisateur !== null;
 
         $this->app->view()->set('est_connecte', $estConnecte);
