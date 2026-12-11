@@ -42,6 +42,7 @@ final class CompteControllerTest extends TestCase
         $this->utilisateurs = new Utilisateur($this->db);
         $this->utilisateurs->creer('Admin', 'admin@example.test', password_hash('adminpassword', PASSWORD_DEFAULT), 'admin');
         $this->utilisateurs->creer('User', 'user@example.test', password_hash('userpassword', PASSWORD_DEFAULT), 'user');
+        $this->db->exec('UPDATE utilisateurs SET email_verifie_le = CURRENT_TIMESTAMP');
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_compte_test_']);
         $this->auth = new Authentification(
             $this->utilisateurs,

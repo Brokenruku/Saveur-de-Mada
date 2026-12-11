@@ -30,6 +30,7 @@ class ConfigTest extends TestCase
                 'env' => 'development',
                 'debug' => true,
                 'base_url' => '/',
+                'url' => 'http://localhost:8000',
             ],
             'database' => [
                 'driver' => 'sqlite',
@@ -41,6 +42,8 @@ class ConfigTest extends TestCase
         $env = [
             'APP_ENV' => 'production',
             'APP_DEBUG' => 'false',
+            'APP_URL' => 'https://saveur.example',
+            'MAIL_FROM' => 'no-reply@saveur.example',
             'DB_HOST' => 'db.internal',
             'DB_PASSWORD' => 'secret',
             'IGNORED_VAR' => 'nope',
@@ -52,6 +55,8 @@ class ConfigTest extends TestCase
         $this->assertSame('production', $config->env());
         $this->assertFalse($config->isDebug());
         $this->assertSame('db.internal', $config->get('database.host'));
+        $this->assertSame('https://saveur.example', $config->get('app.url'));
+        $this->assertSame('no-reply@saveur.example', $config->get('mail.from'));
         $this->assertSame('secret', $config->get('database.password'));
         $this->assertSame('sqlite', $config->get('database.driver'));
         $this->assertArrayNotHasKey('IGNORED_VAR', $config->all());
@@ -92,5 +97,22 @@ class ConfigTest extends TestCase
         $this->assertSame('/myapp/', (new Config(['app' => ['base_url' => '/myapp']]))->baseUrl());
         $this->assertSame('/myapp/', (new Config(['app' => ['base_url' => '/myapp/']]))->baseUrl());
         $this->assertSame('/', (new Config([]))->baseUrl());
+    }
+
+    public function testPublicBaseUrlCombinesOriginAndApplicationPathAndRequiresHttpsInProduction(): void
+    {
+        $config = new Config([
+            'app' => [
+                'env' => 'development',
+                'url' => 'http://localhost:8000',
+                'base_url' => '/boutique/',
+            ],
+        ]);
+        $this->assertSame('http://localhost:8000/boutique/', $config->publicBaseUrl());
+
+        $this->expectException(\RuntimeException::class);
+        (new Config([
+            'app' => ['env' => 'production', 'url' => 'http://saveur.example'],
+        ]))->publicBaseUrl();
     }
 }

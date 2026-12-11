@@ -53,8 +53,8 @@ final class TableauBordControllerTest extends TestCase
         self::assertIsString($migration);
         $this->db->exec($migration);
 
-        $this->db->exec("INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash)
-            VALUES (1, 2, 'Gestionnaire', 'manager@example.test', 'hash')");
+        $this->db->exec("INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+            VALUES (1, 2, 'Gestionnaire', 'manager@example.test', 'hash', CURRENT_TIMESTAMP)");
         $this->db->exec("INSERT INTO clients (id, nom) VALUES (1, 'Client')");
         $this->db->exec("INSERT INTO categories (id, nom) VALUES (1, 'Épices')");
         $this->db->exec("INSERT INTO produits

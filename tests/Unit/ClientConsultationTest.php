@@ -246,7 +246,8 @@ final class ClientConsultationTest extends TestCase
         $view->set('csrf_deconnexion', '');
         $connexion = $view->fetch('auth/connexion', [
             'base_url' => '/boutique/', 'csrf' => 'jeton', 'email' => '',
-            'erreur' => '', 'inscription' => false, 'reinitialise' => false, 'visiteur' => true,
+            'erreur' => '', 'inscription' => false, 'reinitialise' => false,
+            'email_verifie' => false, 'visiteur' => true,
         ]);
         $liste = $view->fetch('clients/liste', [
             'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
@@ -427,7 +428,8 @@ final class ClientConsultationTest extends TestCase
     private function connecter(int $roleId): void
     {
         $this->db->runQuery(
-            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (1, ?, ?, ?, ?)',
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+             VALUES (1, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
             [$roleId, 'Test', 'test@example.test', 'hash']
         );
         $this->session->set('utilisateur_id', 1);

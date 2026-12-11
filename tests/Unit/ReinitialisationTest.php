@@ -29,7 +29,7 @@ final class ReinitialisationTest extends TestCase
         $this->db->exec($schema);
         $this->db->exec($migration);
         $this->db->runQuery(
-            'INSERT INTO utilisateurs (nom, email, mot_de_passe_hash) VALUES (?, ?, ?)',
+            'INSERT INTO utilisateurs (nom, email, mot_de_passe_hash, email_verifie_le) VALUES (?, ?, ?, CURRENT_TIMESTAMP)',
             ['Marie', 'marie@example.test', password_hash('ancienmotdepasse', PASSWORD_DEFAULT)]
         );
         $this->modele = new ReinitialisationMotDePasse($this->db);
@@ -110,10 +110,9 @@ final class ReinitialisationTest extends TestCase
         self::assertTrue($this->modele->creerDemande('marie@example.test', '127.0.0.1', $jeton));
         $passwordHash = $this->db->runQuery('SELECT mot_de_passe_hash FROM utilisateurs')->fetchColumn();
         self::assertIsString($passwordHash);
-        self::assertTrue((new Utilisateur($this->db))->modifierCompte(
+        self::assertTrue((new Utilisateur($this->db))->modifierProfil(
             1,
             'Marie',
-            'nouveau@example.test',
             $passwordHash,
             null
         ));

@@ -49,6 +49,7 @@ require __DIR__ . '/../layout/entete.php';
                 <label for="email">E-mail
                     <input id="email" name="email" type="email" value="<?= htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="254" autocomplete="email" required>
                 </label>
+                <p>Une nouvelle adresse ne remplace celle-ci qu’après confirmation du lien envoyé à la nouvelle adresse.</p>
                 <div class="profil-section-heading profil-security">
                     <h2>Sécurité</h2>
                     <p>Le mot de passe actuel est nécessaire pour enregistrer. Laissez le nouveau vide pour le conserver.</p>

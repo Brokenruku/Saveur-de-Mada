@@ -28,7 +28,8 @@ final class CorbeilleNavigationTest extends TestCase
         $session = new Session(['test_mode' => true, 'prefix' => 'saveur_nav_corbeille_test_']);
         if ($roleId !== 0) {
             $db->runQuery(
-                'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (1, ?, ?, ?, ?)',
+                'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+                 VALUES (1, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
                 [$roleId, 'Test', 'test@example.test', 'hash']
             );
             $session->set('utilisateur_id', 1);

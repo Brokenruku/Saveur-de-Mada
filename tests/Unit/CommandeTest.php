@@ -45,7 +45,8 @@ final class CommandeTest extends TestCase
         $this->db->exec("INSERT INTO produits (id, id_categorie, sku, nom, prix_ariary, libelle_unite, quantite_stock, est_actif)
             VALUES (3, 1, 'C', 'Inactif', 100, 'sachet', 5, 0)");
         $this->db->runQuery(
-            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (1, ?, ?, ?, ?)',
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+             VALUES (1, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
             [1, 'Test', 'test@example.test', 'hash']
         );
         $this->commandes = new Commande($this->db);

@@ -5,6 +5,7 @@
 /** @var string $erreur */
 /** @var bool $inscription */
 /** @var bool $reinitialise */
+/** @var bool $email_verifie */
 /** @var bool $visiteur */
 $titre = 'Connexion';
 $style_auth = true;
@@ -25,7 +26,11 @@ require __DIR__ . '/../layout/entete.php';
             <p class="auth-intro">Connectez-vous pour accéder à votre espace.</p>
             <?php if ($inscription): ?><p class="auth-message auth-success" role="status">Compte créé. Vous pouvez vous connecter.</p><?php endif; ?>
             <?php if ($reinitialise): ?><p class="auth-message auth-success" role="status">Mot de passe modifié. Vous pouvez vous connecter.</p><?php endif; ?>
+            <?php if ($email_verifie): ?><p class="auth-message auth-success" role="status">Adresse e-mail confirmée. Vous pouvez vous connecter.</p><?php endif; ?>
             <?php if ($erreur !== ''): ?><p class="auth-message auth-error" role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><?php endif; ?>
+            <?php if (strpos($erreur, 'Confirmez votre adresse') === 0): ?>
+                <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>email-verification">Renvoyer le lien de vérification</a></p>
+            <?php endif; ?>
             <form class="auth-form" method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>connexion">
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                 <label>E-mail <input type="email" name="email" value="<?= htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" required autocomplete="username" placeholder="vous@exemple.com"></label>
@@ -34,6 +39,7 @@ require __DIR__ . '/../layout/entete.php';
             </form>
             <div class="auth-links">
                 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>mot-de-passe-oublie">Mot de passe oublié</a></p>
+                <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>email-verification">Vérifier mon adresse e-mail</a></p>
                 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>inscription">Pas encore de compte ?</a></p>
                 <?php if ($visiteur): ?><p><a class="auth-visitor" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Continuer en tant que visiteur <span aria-hidden="true">→</span></a></p><?php endif; ?>
             </div>

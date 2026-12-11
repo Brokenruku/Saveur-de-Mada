@@ -60,6 +60,33 @@ composer start
 
 Ouvrir <http://localhost:8000> sur navigateur
 
+## Vérification de l’adresse e-mail
+
+Après l’inscription, confirmez l’adresse avec le lien reçu avant de vous connecter.
+Le formulaire de connexion et **Vérifier mon adresse e-mail** permettent de renvoyer
+le lien. Les liens expirent après 24 heures et ne sont utilisables qu’une fois.
+
+En développement, l’envoi est simulé : ouvrez le dernier fichier texte dans
+`app/cache/verification-email/` et utilisez le lien qu’il contient. Ce dossier
+contient des jetons confidentiels et ne doit pas être publié ni partagé.
+
+En production, configurez le transport d’e-mail de PHP ainsi que `.env` :
+
+```dotenv
+APP_URL=https://votre-domaine.example
+MAIL_FROM=no-reply@votre-domaine.example
+```
+
+`APP_URL` doit être l’URL publique HTTPS de l’application; `MAIL_FROM` doit être
+une adresse autorisée par le serveur de messagerie. Exécutez `php runway migrate`
+pour appliquer la migration. Les comptes déjà présents sont considérés comme
+vérifiés afin de préserver leur accès.
+
+Pour changer l’adresse dans **Mon espace**, saisissez la nouvelle adresse et le
+mot de passe actuel. Le lien est envoyé à la nouvelle adresse; l’ancienne reste
+active jusqu’à la confirmation. Si le lien n’arrive pas, saisissez à nouveau la
+nouvelle adresse dans **Mon espace** pour en demander un autre.
+
 ## Corbeille des clients et des produits
 
 L'administrateur peut restaurer un client depuis la liste des clients ou le supprimer

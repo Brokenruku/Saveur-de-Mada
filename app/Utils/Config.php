@@ -26,7 +26,9 @@ final class Config
         'APP_ENV' => 'app.env',
         'APP_DEBUG' => 'app.debug',
         'FLIGHT_BASE_URL' => 'app.base_url',
+        'APP_URL' => 'app.url',
         'APP_TIMEZONE' => 'app.timezone',
+        'MAIL_FROM' => 'mail.from',
         'DB_DRIVER' => 'database.driver',
         'DB_HOST' => 'database.host',
         'DB_DATABASE' => 'database.dbname',
@@ -105,6 +107,21 @@ final class Config
         }
 
         return rtrim($url, '/') . '/';
+    }
+
+    public function publicBaseUrl(): string
+    {
+        $defaultUrl = $this->env() === 'development' ? 'http://localhost:8000' : '';
+        $url = (string) $this->get('app.url', $defaultUrl);
+        $parts = parse_url($url);
+        if ($parts === false || !isset($parts['scheme'], $parts['host'])
+            || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || ($this->env() !== 'development' && strtolower($parts['scheme']) !== 'https')) {
+            throw new \RuntimeException('APP_URL doit être une URL publique valide (HTTPS hors développement).');
+        }
+
+        return rtrim($url, '/') . $this->baseUrl();
     }
 
     /**

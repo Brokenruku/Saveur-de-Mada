@@ -45,8 +45,8 @@ final class ProduitCorbeilleTest extends TestCase
                    (2, 1, 'B', 'Vanille', 200, 'sachet', 2, 1, NULL),
                    (3, 1, 'C', 'Ancien', 300, 'sachet', 2, 0, '2026-01-01')");
         $this->db->exec("INSERT INTO clients (id, nom) VALUES (1, 'Client')");
-        $this->db->exec("INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash)
-            VALUES (1, 3, 'Admin', 'admin@example.test', 'hash')");
+        $this->db->exec("INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+            VALUES (1, 3, 'Admin', 'admin@example.test', 'hash', CURRENT_TIMESTAMP)");
         $migration = file_get_contents(__DIR__ . '/../../migrations/20261211100000_corbeille_produits.sql');
         self::assertIsString($migration);
         $this->db->exec($migration);

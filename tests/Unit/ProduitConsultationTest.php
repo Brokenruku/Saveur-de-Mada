@@ -465,7 +465,8 @@ final class ProduitConsultationTest extends TestCase
     {
         $roles = ['user' => 1, 'manager' => 2, 'admin' => 3];
         $this->db->runQuery(
-            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (?, ?, ?, ?, ?)',
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+             VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
             [$id, $roles[$role], 'Utilisateur de test', 'produit-' . $id . '@example.test', 'hash']
         );
         $this->session->set('utilisateur_id', $id);
