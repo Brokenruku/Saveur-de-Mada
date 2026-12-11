@@ -28,10 +28,18 @@ require __DIR__ . '/../layout/entete.php';
 ?>
 <h1>Clients</h1>
 <?php if ($peut_gerer): ?>
+<<<<<<< Updated upstream
     <p>
         <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/nouveau">
+=======
+    <p class="workspace-actions">
+        <a class="workspace-action" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/nouveau">
+>>>>>>> Stashed changes
             Ajouter un client
         </a>
+        <?php if ($peut_voir_corbeille ?? false): ?>
+            <a class="workspace-outline" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/corbeille">Corbeille</a>
+        <?php endif; ?>
     </p>
 <?php endif; ?>
 <form method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients">

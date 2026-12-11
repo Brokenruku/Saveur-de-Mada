@@ -10,8 +10,14 @@ final class Autorisation
         'accueil.consulter' => ['visiteur', 'user', 'manager', 'admin'],
         'espace.acceder' => ['user', 'manager', 'admin'],
         'profil.gerer' => ['user', 'manager', 'admin'],
+<<<<<<< Updated upstream
         'clients.consulter' => ['manager', 'admin'],
         'clients.gerer' => ['user', 'manager'],
+=======
+        'clients.consulter' => ['user', 'manager', 'admin'],
+        'clients.gerer' => ['user', 'manager', 'admin'],
+        'corbeille.gerer' => ['admin'],
+>>>>>>> Stashed changes
         'commandes.consulter' => ['user', 'manager', 'admin'],
         'commandes.gerer' => ['user', 'manager'],
         'commandes.changer_statut' => ['manager'],

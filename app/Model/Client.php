@@ -133,6 +133,66 @@ final class Client extends ActiveRecord
         return $resultat->rowCount() === 1;
     }
 
+    /** @return list<array{id:int,nom:string,email:?string,supprime_le:string}> */
+    public function listerSupprimes(): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT id, nom, email, supprime_le FROM clients
+             WHERE supprime_le IS NOT NULL ORDER BY supprime_le DESC, id DESC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $clients = [];
+        foreach ($lignes as $ligne) {
+            $clients[] = [
+                'id' => (int) $ligne['id'],
+                'nom' => (string) $ligne['nom'],
+                'email' => $ligne['email'] === null ? null : (string) $ligne['email'],
+                'supprime_le' => (string) $ligne['supprime_le'],
+            ];
+        }
+        return $clients;
+    }
+
+    /** @return 'ok'|'introuvable'|'lie' */
+    public function traiterCorbeille(int $id, int $acteur, bool $restaurer): string
+    {
+        $this->db->beginTransaction();
+        try {
+            if ($restaurer) {
+                $resultat = $this->db->runQuery(
+                    'UPDATE clients SET supprime_le = NULL, modifie_le = CURRENT_TIMESTAMP
+                     WHERE id = ? AND supprime_le IS NOT NULL',
+                    [$id]
+                );
+            } else {
+                $resultat = $this->db->runQuery(
+                    'DELETE FROM clients WHERE id = ? AND supprime_le IS NOT NULL
+                     AND NOT EXISTS (SELECT 1 FROM commandes WHERE id_client = clients.id)',
+                    [$id]
+                );
+            }
+            if ($resultat->rowCount() !== 1) {
+                $existe = $this->db->runQuery(
+                    'SELECT 1 FROM clients WHERE id = ? AND supprime_le IS NOT NULL',
+                    [$id]
+                )->fetchColumn() !== false;
+                $this->db->rollBack();
+                return $existe && !$restaurer ? 'lie' : 'introuvable';
+            }
+            $this->db->runQuery(
+                'INSERT INTO journaux_audit (id_acteur, action, type_entite, id_entite)
+                 VALUES (?, ?, ?, ?)',
+                [$acteur, $restaurer ? 'restauration' : 'suppression_definitive', 'client', $id]
+            );
+            $this->db->commit();
+            return 'ok';
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     /**
      * @return array{sql:string,parametres:list<string>}
      */
