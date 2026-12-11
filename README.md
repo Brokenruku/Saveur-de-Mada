@@ -60,6 +60,14 @@ composer start
 
 Ouvrir <http://localhost:8000> sur navigateur
 
+## Corbeille des clients
+
+L'administrateur peut restaurer un client depuis la liste des clients ou le supprimer
+définitivement après confirmation. La restauration ne modifie pas ses commandes ;
+la suppression définitive est bloquée si des commandes existent. Aucune suppression
+automatique. Ces actions sont enregistrées dans `journaux_audit` ; l'écran du journal
+n'est pas encore disponible.
+
 ## Mot de passe oublié (développement uniquement)
 
 Après `php runway migrate`, le lien « Mot de passe oublié ? » crée un message simulé

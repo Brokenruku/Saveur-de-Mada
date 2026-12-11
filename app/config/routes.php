@@ -40,6 +40,9 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/espace', [AuthentificationController::class, 'espace']);
         $router->post('/espace', [AuthentificationController::class, 'modifierCompte']);
         $router->get('/clients', [ClientController::class, 'liste']);
+        $router->get('/clients/corbeille', [ClientController::class, 'corbeille']);
+        $router->post('/clients/corbeille/@id:[0-9]+/restaurer', [ClientController::class, 'restaurer']);
+        $router->post('/clients/corbeille/@id:[0-9]+/supprimer', [ClientController::class, 'supprimerDefinitivement']);
         $router->get('/clients/nouveau', [ClientController::class, 'formulaireCreation']);
         $router->post('/clients', [ClientController::class, 'creer']);
         $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);

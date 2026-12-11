@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Brokenruku |
+| ETU 1 (numéro étudiant du membre 1) | 4064 |
+| Membre 2 (nom, prénom) | DahKoul |
+| ETU 2 (numéro étudiant du membre 2) | 4078 |
+| Contexte choisi (gargote, papeterie, autre) | Epices |
+| Nom du projet | Saveur de Mada |
+| Adresse du dépôt Git | https://github.com/Brokenruku/Saveur-de-Mada |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -61,7 +61,8 @@
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+il ne faut pas supprimer les donne automatiquement car on perdrait des donnes important si l on a encore besoin de cela a l avenir.
+Il faut etre conscient avant de supprimer les donnees
 
 ---
 

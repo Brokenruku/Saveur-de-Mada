@@ -153,6 +153,67 @@ final class ClientConsultationTest extends TestCase
         self::assertFalse($this->clients->supprimer(10));
     }
 
+    public function testRecycleBinRestoresAndDeletesOnlyUnlinkedClientsAndAuditsActions(): void
+    {
+        $this->connecter(3);
+        $this->db->exec("INSERT INTO clients (id, nom, supprime_le) VALUES
+            (10, 'Avec commande', '2026-01-01'), (11, 'Sans commande', '2026-01-01'), (12, 'Actif', NULL)");
+        $this->db->exec("INSERT INTO commandes (reference, id_client, cree_par) VALUES ('CMD-1', 10, 1)");
+
+        self::assertCount(2, $this->clients->listerSupprimes());
+        self::assertSame('lie', $this->clients->traiterCorbeille(10, 1, false));
+        self::assertSame('introuvable', $this->clients->traiterCorbeille(12, 1, false));
+        self::assertSame('ok', $this->clients->traiterCorbeille(10, 1, true));
+        self::assertNotNull($this->clients->trouverActif(10));
+        self::assertSame(1, (int) $this->db->runQuery('SELECT COUNT(*) FROM commandes WHERE id_client = 10')->fetchColumn());
+        self::assertSame('ok', $this->clients->traiterCorbeille(11, 1, false));
+        self::assertSame('introuvable', $this->clients->traiterCorbeille(11, 1, false));
+        self::assertSame(
+            ['restauration', 'suppression_definitive'],
+            $this->db->runQuery('SELECT action FROM journaux_audit ORDER BY id')->fetchAll(\PDO::FETCH_COLUMN)
+        );
+    }
+
+    /** @dataProvider rolesNonAdministrateurs */
+    public function testRecycleBinRejectsNonAdministrators(int $roleId): void
+    {
+        $this->connecter($roleId);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['halt', 'render'])->getMock();
+        $app->expects(self::exactly(3))->method('halt')->with(403, 'Accès interdit.');
+        $app->expects(self::never())->method('render');
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller->corbeille();
+        $controller->restaurer('1');
+        $controller->supprimerDefinitivement('1');
+    }
+
+    /** @return array<string,array{int}> */
+    public static function rolesNonAdministrateurs(): array
+    {
+        return ['utilisateur' => [1], 'gestionnaire' => [2]];
+    }
+
+    public function testRecycleBinRequiresCsrfAndDeletionConfirmation(): void
+    {
+        $this->connecter(3);
+        $this->db->exec("INSERT INTO clients (id, nom, supprime_le) VALUES (10, 'Test', '2026-01-01')");
+        $request = new Request();
+        $request->data->setData(['csrf' => 'invalide']);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['request', 'halt'])->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects(self::exactly(2))->method('halt')->withConsecutive(
+            [403, 'Formulaire expiré ou invalide.'],
+            [422, 'Confirme la suppression définitive du client.']
+        );
+        $controller = new ClientController($app, $this->clients, $this->auth, new Autorisation(), new Config([]));
+        $controller->restaurer('10');
+        $request->data->setData(['csrf' => $this->auth->jetonCsrf()]);
+        $controller->supprimerDefinitivement('10');
+        self::assertCount(1, $this->clients->listerSupprimes());
+    }
+
     public function testManagerCanOpenClientEditForm(): void
     {
         $this->connecter(2);

@@ -12,6 +12,7 @@ final class Autorisation
         'profil.gerer' => ['user', 'manager', 'admin'],
         'clients.consulter' => ['user', 'manager', 'admin'],
         'clients.gerer' => ['user', 'manager', 'admin'],
+        'corbeille.gerer' => ['admin'],
         'commandes.consulter' => ['user', 'manager', 'admin'],
         'commandes.gerer' => ['user', 'manager', 'admin'],
         'commandes.changer_statut' => ['manager', 'admin'],

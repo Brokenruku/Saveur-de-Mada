@@ -87,7 +87,81 @@ final class ClientController
             'tri' => $tri,
             'peut_gerer' => $utilisateur !== null
                 && $this->autorisation->permet($utilisateur['role'], 'clients.gerer'),
+            'peut_voir_corbeille' => $utilisateur !== null
+                && $this->autorisation->permet($utilisateur['role'], 'corbeille.gerer'),
         ]);
+    }
+
+    public function corbeille(): void
+    {
+        if ($this->administrateurCorbeille() === null) {
+            return;
+        }
+        $etat = $this->app->request()->query->__get('etat');
+        $messages = [
+            'restaure' => 'Client restauré.',
+            'supprime' => 'Client supprimé définitivement.',
+        ];
+        $this->app->render('clients/corbeille', [
+            'clients' => $this->clients->listerSupprimes(),
+            'csrf' => $this->auth->jetonCsrf(),
+            'message' => is_string($etat) ? ($messages[$etat] ?? '') : '',
+        ]);
+    }
+
+    /** @param string|int $id */
+    public function restaurer($id): void
+    {
+        $this->actionCorbeille($id, true);
+    }
+
+    /** @param string|int $id */
+    public function supprimerDefinitivement($id): void
+    {
+        $this->actionCorbeille($id, false);
+    }
+
+    /** @param string|int $id */
+    private function actionCorbeille($id, bool $restaurer): void
+    {
+        $utilisateur = $this->administrateurCorbeille();
+        if ($utilisateur === null || !$this->csrfValide()) {
+            return;
+        }
+        if (!$restaurer && $this->app->request()->data->__get('confirmation') !== 'oui') {
+            $this->app->halt(422, 'Confirme la suppression définitive du client.');
+            return;
+        }
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($identifiant === false) {
+            $this->afficherIntrouvable();
+            return;
+        }
+        $resultat = $this->clients->traiterCorbeille((int) $identifiant, $utilisateur['id'], $restaurer);
+        if ($resultat === 'lie') {
+            $this->app->halt(409, 'Suppression impossible : ce client possède des commandes.');
+            return;
+        }
+        if ($resultat === 'introuvable') {
+            $this->afficherIntrouvable();
+            return;
+        }
+        $this->rediriger('clients/corbeille?etat=' . ($restaurer ? 'restaure' : 'supprime'));
+    }
+
+    /** @return array{id:int,nom:string,email:string,role:string}|null */
+    private function administrateurCorbeille(): ?array
+    {
+        $utilisateur = $this->auth->utilisateur();
+        if ($utilisateur === null) {
+            $this->rediriger('connexion');
+            return null;
+        }
+        if (!$this->autorisation->permet($utilisateur['role'], 'corbeille.gerer')) {
+            $this->app->halt(403, 'Accès interdit.');
+            return null;
+        }
+        return $utilisateur;
     }
 
     public function formulaireCreation(): void
