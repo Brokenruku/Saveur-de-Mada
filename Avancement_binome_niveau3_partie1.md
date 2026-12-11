@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (user git) | Brokenruku |
+| ETU 1 (numéro étudiant du membre 1) | 4064 |
+| Membre 2 (user git) | DahKoul |
+| ETU 2 (numéro étudiant du membre 2) | 4078 |
+| Contexte choisi (gargote, papeterie, autre) | Epices |
+| Nom du projet | Saveur de Mada |
+| Adresse du dépôt Git | https://github.com/Brokenruku/Saveur-de-Mada |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,13 +22,13 @@
 
 ## Prérequis : niveau 2 validé
 
-- [ ] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
+- [x] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
 - [ ] Tri, recherche et filtres fonctionnent côté serveur
-- [ ] La suppression logique (`deleted_at`) fonctionne
+- [x] La suppression logique (`deleted_at`) fonctionne
 - [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
 - [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** Droits sur ses commandes, suppression définitive, certains filtres, tests et rendu. Base créée par migrations, pas par `schema.sql`.
 
 ---
 
@@ -36,11 +36,11 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
+| 1 | Mot de passe oublié | Terminé | 10/12/2026 |
 | 2 | Vérification de l'adresse e-mail | À faire | … |
 | 3 | Journal des actions sensibles | À faire | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
-| 5 | Tests de sécurité de la partie 1 | À faire | … |
+| 4 | Historique des changements de statut des commandes | En cours | … |
+| 5 | Tests de sécurité de la partie 1 | En cours | … |
 | 6 | Jalon de la partie 1 | À faire | … |
 
 ---
@@ -49,23 +49,25 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 10/12/2026 | ETU 1 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 10/12/2026 | ETU 1 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 10/12/2026 | ETU 2 |
+| Page de saisie du nouveau mot de passe | [x] | 10/12/2026 | ETU 1 |
+| Jeton à usage unique, invalidé après emploi | [x] | 10/12/2026 | ETU 1 |
+| Message identique que le compte existe ou non | [x] | 10/12/2026 | ETU 1 |
+| Limite du nombre de demandes par adresse ou par période | [x] | 10/12/2026 | ETU 2 |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 30 minutes, pour limiter la durée d'utilisation.
+- Jeton stocké en clair ou haché, avec la raison : Haché en base, pour ne pas exposer le lien.
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : Simulé, fichier local dans `app/cache/reinitialisation/`, en développement seulement.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Expiration limite le temps d'utilisation.
+Usage unique empêche de réutiliser le lien.
+Nouvelle demande invalide l'ancien jeton.
 
 ---
 
@@ -73,7 +75,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | 07/12/2026 | ETU 1 |
 | Lien de vérification envoyé à l'inscription | [ ] | … | … |
 | Renvoi possible du lien | [ ] | … | … |
 | Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
@@ -82,7 +84,7 @@
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+Pas encore définie. Champ `email_verifie_le` présent, vérification pas encore activée.
 
 ---
 
@@ -90,7 +92,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 07/12/2026 | ETU 1 |
 | Connexions échouées enregistrées | [ ] | … | … |
 | Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
 | Changements de rôle enregistrés | [ ] | … | … |
@@ -102,7 +104,7 @@
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| Tentatives de connexion | Échecs enregistrés dans `tentatives_connexion` pour limiter les essais. Pas encore dans le journal d'audit. |
 
 ---
 
@@ -113,13 +115,15 @@
 | Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
 | Enregistrement automatique à chaque changement de statut | [ ] | … | … |
 | Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 09/12/2026 | ETU 1 |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| Brouillon | Acceptée, annulée | Gestionnaire, administrateur |
+| Acceptée | Terminée, annulée | Gestionnaire, administrateur |
+| Terminée ou annulée | Aucun | — |
 
 ---
 
@@ -127,14 +131,14 @@
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Refusé en test |
+| Jeton de réinitialisation déjà utilisé | Refusé | Refusé en test |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Même message en test HTTP |
+| Plusieurs demandes rapprochées | Limite appliquée | Limite par adresse et IP vérifiée |
+| Accès au journal avec un compte non administrateur | Refus (403) | Pas encore fait : écran absent |
+| Changement de statut non autorisé par un utilisateur | Refus | Refus 403 en test |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** Ancienne session déconnectée après réinitialisation. Nouveau mot de passe testé.
 
 ---
 
@@ -145,7 +149,7 @@
 - [ ] `schema.sql` et `seed.sql` à jour
 - [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit : https://github.com/Brokenruku/Saveur-de-Mada/commit/bd245e7e6026e1b9ad9d11a141f5e63315a47409**
 
 ---
 
@@ -155,11 +159,11 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1 | Copilot | Mot de passe oublié avec envoi simulé | Tests PHPUnit et parcours navigateur | Lien local, sans e-mail réel |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+
 
 ---
 
@@ -169,7 +173,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 10/12/2026 | … | Mot de passe oublié, jeton et tests | Vérification e-mail, journal et historique | 1 test catalogue et 4 erreurs PHPStan |
 
 ---
 
@@ -177,17 +181,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Page de saisie, System de jeton, Message   |
+| Membre 2 (ETU 2) |   lien de réinitialisation envoyé  |
 
 ---
 
 ## Bilan de la partie 1
 
-**Points réussis :** …
+**Points réussis :** Réinitialisation avec jeton, expiration et usage unique.
 
-**Difficultés principales :** …
+**Difficultés principales :** Sécuriser le lien et limiter les demandes.
 
-**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
+**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** Base garde le hash du jeton, lien contient le jeton original.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Envoi simulé en développement, remplacement par e-mail réel si nécessaire.

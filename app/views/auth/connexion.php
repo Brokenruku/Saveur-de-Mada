@@ -33,8 +33,8 @@ require __DIR__ . '/../layout/entete.php';
                 <button class="auth-button" type="submit">Se connecter <span aria-hidden="true">↗</span></button>
             </form>
             <div class="auth-links">
-                <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>mot-de-passe-oublie">Mot de passe oublié ?</a></p>
-                <p>Pas encore de compte ? <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>inscription">Créer un compte</a></p>
+                <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>mot-de-passe-oublie">Mot de passe oublié</a></p>
+                <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>inscription">Pas encore de compte ?</a></p>
                 <?php if ($visiteur): ?><p><a class="auth-visitor" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Continuer en tant que visiteur <span aria-hidden="true">→</span></a></p><?php endif; ?>
             </div>
         </div>
