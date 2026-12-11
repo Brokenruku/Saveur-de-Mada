@@ -82,6 +82,9 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Prefer **`flightphp/session`** (already wired) over raw `$_SESSION`.
 - When you add login: regenerate session id after privilege change; use HTTPS in production; set cookie flags appropriately for your deploy.
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).
+- New accounts cannot log in until the email address is confirmed. Verification links are random, stored as hashes, expire, and are single-use. Email changes remain pending until the new address confirms; retain the current address in the meantime.
+- Do not confirm an email change on a GET request: email scanners may follow links automatically. Require a CSRF-protected POST after displaying the confirmation page.
+- In production, set `APP_URL` to the public HTTPS origin and configure `MAIL_FROM` plus PHP's mail transport. Development link files under `app/cache/verification-email/` contain bearer tokens; never expose or commit them.
 - CSRF protection is **not** shipped by default in this minimal skeleton — if you add cookie-session form POSTs that change state, add CSRF (or equivalent) and document it; see Flight security docs.
 
 ---

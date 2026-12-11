@@ -27,10 +27,10 @@
 | 2 | Environnement installé | Terminé | ... |
 | 3 | Premier « Hello » avec Flight | Terminé | … |
 | 4 | Cahier des charges lu et note de recherche commencée | En cours | … |
-| 5 | Modèle de données et base SQLite | En cours | … |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | En cours | … |
-| 8 | Maquettes et retours visuels | À faire | … |
+| 5 | Modèle de données et base SQLite | Terminé | … |
+| 6 | Première entité de bout en bout (clients) | Terminé | 08/12/2026 |
+| 7 | Authentification et rôles | Terminé | … |
+| 8 | Maquettes et retours visuels | En cours | … |
 | 9 | Jalon de fin de séance | En cours | … |
 
 ---
@@ -42,7 +42,7 @@
 - [x] `.gitignore` en place (au minimum `vendor/`)
 - [x] Règles de travail écrites (branches, messages de commit)
 
-**Répartition du travail pour cette étape :** À préciser avec le binôme.
+**Répartition du travail pour cette étape :** Brokenruku : base et authentification. DahKoul : gestion des clients.
 
 **Difficultés rencontrées :** Pas de difficulté notée pour cette étape.
 
@@ -85,12 +85,12 @@ Le contrôleur utilise les services et modèles, puis renvoie une vue PHP.
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
 | Inscription et connexion | Oui | — | — | — |
-| Choisir un rôle lors de l'inscription | Oui | — | — | — |
+| Choisir un rôle lors de l'inscription | Non | — | — | — |
 | Accéder à son espace et gérer son profil | Non | Oui | Oui | Oui |
-| Consulter et gérer les clients et commandes | Non | Oui | Oui | Non |
-| Consulter les produits et catégories | Non | Oui | Oui | Non |
-| Gérer les produits et catégories | Non | Non | Oui | Non |
-| Consulter le tableau de bord | Non | Non | Oui | Non |
+| Consulter et gérer les clients et commandes | Non | Oui | Oui | Oui |
+| Consulter les produits et catégories | Oui | Oui | Oui | Oui |
+| Gérer les produits | Non | Non | Oui | Oui |
+| Consulter le tableau de bord | Non | Non | Oui | Oui |
 | Gérer les comptes et rôles | Non | Non | Non | Oui |
 
 **Pistes de recherche traitées :**
@@ -113,9 +113,9 @@ Le contrôleur utilise les services et modèles, puis renvoie une vue PHP.
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
-Rôles, utilisateurs, clients, catégories, produits, commandes et lignes de commande; les prix sont en ariary
+Rôles, utilisateurs, clients, catégories, produits, commandes et lignes de commande. Prix en ariary. Schéma créé par migrations, pas par `schema.sql`.
 
-**Difficultés rencontrées :** La migration SQLite 
+**Difficultés rencontrées :** Migrations SQLite sans perte de données.
 
 ---
 
@@ -123,17 +123,17 @@ Rôles, utilisateurs, clients, catégories, produits, commandes et lignes de com
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Liste | [x] | 08/12/2026 | ETU 1 |
+| Pagination | [x] | 08/12/2026 | ETU 2 |
+| Détail | [x] | 08/12/2026 | ETU 2 |
+| Page 404 pour un identifiant inexistant | [x] | … | ... |
+| Formulaire de création avec validation côté serveur | [x] | 08/12/2026 | ETU 2 |
+| Modification | [x] | 08/12/2026 | les deux |
+| Suppression avec confirmation | [x] | 08/12/2026 | ETU 2 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-La structure MVC est en place, mais la gestion des clients reste à développer et à tester.
+MVC, validation côté serveur, suppression logique et page 404.
 
 ---
 
@@ -144,12 +144,12 @@ La structure MVC est en place, mais la gestion des clients reste à développer 
 | Inscription | [x] | 07/12/2026 | ETU 1 |
 | Connexion avec mot de passe haché | [x] | 07/12/2026 | ETU 1 |
 | Déconnexion | [x] | 07/12/2026 | ETU 1 |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Protection des pages selon le rôle | [x] | 09/12/2026 | ETU 2 |
+| Contrôle des droits sur chaque route | [ x] | 08/12/2026  | ETU1 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-L'accès à l'espace sans connexion redirige vers la connexion ; Les droits sont définis. 
+Sans connexion : redirection. Utilisateur sans droit sur changement de statut : refus 403 en test.
 
 ---
 
@@ -157,21 +157,21 @@ L'accès à l'espace sans connexion redirige vers la connexion ; Les droits sont
 
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [x] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
+- [x] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** Pas de design pour l'instant ; les pages sont en PHP et HTML simples.
+**Décisions de design prises (couleurs, polices, composants) :** Fond `#FBF9F6`, brun `#603010`, beige `#EDE6DD`, vert `#2E5A44`. Plus Jakarta Sans et Inter.
 
 ---
 
 ## Étape 9 : Jalon de fin de séance
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` expliquant comment installer et lancer le projet
+- [x] `README` expliquant comment installer et lancer le projet
 - [x] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
+- [x] Liste des clients affichée depuis la base
 
-**Adresse du dernier commit : https://github.com/Brokenruku/Saveur-de-Mada/commit/4a637e6e70408135ef8cc1162af35c02143933a6**
+**Adresse du dernier commit : https://github.com/Brokenruku/Saveur-de-Mada/commit/bd245e7e6026e1b9ad9d11a141f5e63315a47409**
 
 ---
 
@@ -182,6 +182,9 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 07/12/2026 | 2h | Base SQLite, inscription, connexion, déconnexion et rôles | Gestion des clients, puis produits et commandes. | sécurité des rôles à revoir  |
+| 08/12/2026 | … | Clients et pagination | Droits, schéma et maquettes | … |
+| 09/12/2026 | … | Droits et README | Schéma et maquettes | … |
+| 10/12/2026 | … | Design des pages | Schéma, maquettes et vérification des droits | … |
 
 ---
 
@@ -202,4 +205,4 @@ Une ligne par séance de travail.
 
 **Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Routes Flight, formulaires, sessions, hachage des mots de passe et requêtes préparées.
 
-**Points à reprendre avec l'enseignant :** Vérifier les droits de chaque rôle et le choix libre du rôle à l'inscription.
+**Points à reprendre avec l'enseignant :** Vérifier les droits et l'utilisation des migrations à la place de `schema.sql`.

@@ -42,6 +42,7 @@ final class CompteControllerTest extends TestCase
         $this->utilisateurs = new Utilisateur($this->db);
         $this->utilisateurs->creer('Admin', 'admin@example.test', password_hash('adminpassword', PASSWORD_DEFAULT), 'admin');
         $this->utilisateurs->creer('User', 'user@example.test', password_hash('userpassword', PASSWORD_DEFAULT), 'user');
+        $this->db->exec('UPDATE utilisateurs SET email_verifie_le = CURRENT_TIMESTAMP');
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_compte_test_']);
         $this->auth = new Authentification(
             $this->utilisateurs,
@@ -61,6 +62,7 @@ final class CompteControllerTest extends TestCase
     public function testAdministratorCanListAccountsAndPromoteAnotherAccount(): void
     {
         $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', (string) $this->utilisateurs->hashMotDePasseActif(1)));
         $request = new Request();
         $this->app = $this->creerApp($request, ['render']);
         $this->app->expects(self::once())->method('render')->with(
@@ -98,6 +100,7 @@ final class CompteControllerTest extends TestCase
     public function testAdministratorCannotChangeOwnAccessAndManagerCannotManageAccounts(): void
     {
         $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', (string) $this->utilisateurs->hashMotDePasseActif(1)));
         $request = new Request();
         $request->data->setData(['csrf' => $this->auth->jetonCsrf(), 'role' => 'user', 'est_actif' => '0']);
         $this->app = $this->creerApp($request, ['halt']);
@@ -106,6 +109,7 @@ final class CompteControllerTest extends TestCase
 
         self::assertTrue($this->utilisateurs->attribuerRole('user@example.test', 'manager'));
         $this->session->set('utilisateur_id', 2);
+        $this->session->set('auth_empreinte', hash('sha256', (string) $this->utilisateurs->hashMotDePasseActif(2)));
         $request = new Request();
         $this->app = $this->creerApp($request, ['halt']);
         $this->app->expects(self::once())->method('halt')->with(403, 'Accès interdit.');

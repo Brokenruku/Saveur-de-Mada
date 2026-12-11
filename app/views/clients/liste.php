@@ -28,13 +28,14 @@ require __DIR__ . '/../layout/entete.php';
 ?>
 <h1>Clients</h1>
 <?php if ($peut_gerer): ?>
-    <p>
-        <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/nouveau">
+    <p class="workspace-actions">
+        <a class="workspace-action" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/nouveau">
             Ajouter un client
         </a>
     </p>
 <?php endif; ?>
-<form method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients">
+<form class="workspace-filters" method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients">
+    <div>
     <label for="q">Rechercher</label>
     <input
         type="search"
@@ -42,21 +43,24 @@ require __DIR__ . '/../layout/entete.php';
         name="q"
         value="<?= htmlspecialchars($recherche, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
     >
-
+    </div>
+    <div>
     <label for="email">E-mail</label>
     <select id="email" name="email">
         <option value="tous"<?= $filtre_email === 'tous' ? ' selected' : '' ?>>Tous</option>
         <option value="avec"<?= $filtre_email === 'avec' ? ' selected' : '' ?>>Avec e-mail</option>
         <option value="sans"<?= $filtre_email === 'sans' ? ' selected' : '' ?>>Sans e-mail</option>
     </select>
-
+    </div>
+    <div>
     <label for="telephone">Téléphone</label>
     <select id="telephone" name="telephone">
         <option value="tous"<?= $filtre_telephone === 'tous' ? ' selected' : '' ?>>Tous</option>
         <option value="avec"<?= $filtre_telephone === 'avec' ? ' selected' : '' ?>>Avec téléphone</option>
         <option value="sans"<?= $filtre_telephone === 'sans' ? ' selected' : '' ?>>Sans téléphone</option>
     </select>
-
+    </div>
+    <div>
     <label for="tri">Trier par</label>
     <select id="tri" name="tri">
         <option value="nom_asc"<?= $tri === 'nom_asc' ? ' selected' : '' ?>>Nom (A à Z)</option>
@@ -64,6 +68,7 @@ require __DIR__ . '/../layout/entete.php';
         <option value="date_desc"<?= $tri === 'date_desc' ? ' selected' : '' ?>>Plus récents</option>
         <option value="date_asc"<?= $tri === 'date_asc' ? ' selected' : '' ?>>Plus anciens</option>
     </select>
+    </div>
     <button type="submit">Appliquer</button>
     <?php if ($recherche !== '' || $filtre_email !== 'tous' || $filtre_telephone !== 'tous' || $tri !== 'nom_asc'): ?>
         <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients">Effacer les filtres</a>
@@ -73,7 +78,7 @@ require __DIR__ . '/../layout/entete.php';
 <?php if ($clients === []): ?>
     <p>Aucun client ne correspond à ces critères.</p>
 <?php else: ?>
-    <table>
+    <div class="table-scroll" role="region" aria-label="Liste des clients" tabindex="0"><table>
         <thead><tr><th>Nom</th><th>E-mail</th><th>Téléphone</th></tr></thead>
         <tbody>
         <?php foreach ($clients as $client): ?>
@@ -84,7 +89,7 @@ require __DIR__ . '/../layout/entete.php';
             </tr>
         <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
 <?php endif; ?>
 <?php if ($total_pages > 1): ?>
     <nav aria-label="Pagination des clients">

@@ -49,9 +49,12 @@ final class TableauBordControllerTest extends TestCase
         $apply = new \ReflectionMethod(MigrateCommand::class, 'applyMigration');
         $apply->setAccessible(true);
         $apply->invoke(new MigrateCommand([]), $this->db, 'spices.sql', $sql);
+        $migration = file_get_contents(__DIR__ . '/../../migrations/20261211100000_corbeille_produits.sql');
+        self::assertIsString($migration);
+        $this->db->exec($migration);
 
-        $this->db->exec("INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash)
-            VALUES (1, 2, 'Gestionnaire', 'manager@example.test', 'hash')");
+        $this->db->exec("INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+            VALUES (1, 2, 'Gestionnaire', 'manager@example.test', 'hash', CURRENT_TIMESTAMP)");
         $this->db->exec("INSERT INTO clients (id, nom) VALUES (1, 'Client')");
         $this->db->exec("INSERT INTO categories (id, nom) VALUES (1, 'Épices')");
         $this->db->exec("INSERT INTO produits
@@ -71,6 +74,7 @@ final class TableauBordControllerTest extends TestCase
                 (3, 1, 'Poivre', 'sachet', 3, 100)");
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_tableau_test_']);
         $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash'));
         $this->auth = new Authentification(
             new Utilisateur($this->db),
             new TentativeConnexion($this->db),

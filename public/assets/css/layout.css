@@ -19,15 +19,15 @@ body {
     margin: 0;
 }
 
-body > main {
+body>main {
     flex: 1;
 }
 
-body:not(.auth-page) > main {
+body:not(.auth-page)>main {
     padding: 18px 24px;
 }
 
-body > header {
+body>header {
     position: relative;
     z-index: 1;
     padding: 18px clamp(24px, 5vw, 72px);
@@ -37,7 +37,7 @@ body > header {
     font-family: "Inter", sans-serif;
 }
 
-body > header nav {
+body>header nav {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -46,19 +46,22 @@ body > header nav {
     margin: auto;
 }
 
-body > header nav a:not(.site-brand) {
+body>header nav a:not(.site-brand) {
     color: #603010;
     font-size: 13px;
     text-decoration: none;
 }
 
-body > header nav a:not(.site-brand):hover {
+body>header nav a:not(.site-brand):hover {
     color: #2E5A44;
     text-decoration: underline;
 }
 
-body > header nav form { margin: 0; }
-body > header nav button {
+body>header nav form {
+    margin: 0;
+}
+
+body>header nav button {
     padding: 0;
     border: 0;
     background: none;
@@ -68,7 +71,9 @@ body > header nav button {
     text-decoration: underline;
     cursor: pointer;
 }
-body > header a:focus-visible, body > header button:focus-visible {
+
+body>header a:focus-visible,
+body>header button:focus-visible {
     outline: 3px solid #2E5A44;
     outline-offset: 3px;
 }
@@ -85,10 +90,12 @@ body > header a:focus-visible, body > header button:focus-visible {
 }
 
 @media (max-width: 700px) {
-    body > header nav .site-brand { width: 100%; }
+    body>header nav .site-brand {
+        width: 100%;
+    }
 }
 
-body > footer {
+body>footer {
     padding: 22px 24px;
     background: #EDE6DD;
     color: #603010;

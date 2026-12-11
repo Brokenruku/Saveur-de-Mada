@@ -20,7 +20,7 @@ require __DIR__ . '/../layout/entete.php';
 <?php if ($utilisateurs === []): ?>
     <p>Aucun compte trouvé.</p>
 <?php else: ?>
-    <table>
+    <div class="table-scroll" role="region" aria-label="Liste des comptes" tabindex="0"><table>
         <thead>
             <tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>État</th><th>Créé le</th><th>Action</th></tr>
         </thead>
@@ -36,7 +36,7 @@ require __DIR__ . '/../layout/entete.php';
                     <?php if ($utilisateur['id'] === $id_administrateur): ?>
                         Votre propre compte ne peut pas être modifié ici.
                     <?php else: ?>
-                        <form method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>comptes/<?= $utilisateur['id'] ?>">
+                        <form class="workspace-account-form" method="post" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>comptes/<?= $utilisateur['id'] ?>">
                             <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                             <label for="role-<?= $utilisateur['id'] ?>">Rôle</label>
                             <select id="role-<?= $utilisateur['id'] ?>" name="role" required>
@@ -58,7 +58,7 @@ require __DIR__ . '/../layout/entete.php';
             </tr>
         <?php endforeach; ?>
         </tbody>
-    </table>
+    </table></div>
 <?php endif; ?>
 <p><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>espace">Retour à mon espace</a></p>
 <?php require __DIR__ . '/../layout/pied.php'; ?>

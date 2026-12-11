@@ -173,6 +173,58 @@
 .auth-error { background: #fae9e5; color: #792d20; }
 .auth-success { background: #e6f0e9; color: #234a37; }
 .auth-logout { margin-top: 24px; }
+.profil { max-width: 1180px; margin: 0 auto; }
+.profil-heading { margin: 0 0 30px; }
+.profil-heading .auth-eyebrow { margin-bottom: 12px; }
+.profil-heading h1, .profil-card h2, .profil-section-heading h2 {
+    font-family: "Plus Jakarta Sans", sans-serif;
+    letter-spacing: -.04em;
+}
+.profil-heading h1 { margin: 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.15; }
+.profil-heading > p:last-child { margin: 12px 0 0; color: #705b4d; font-size: 14px; }
+.profil-layout { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); align-items: start; gap: 24px; }
+.profil-card, .profil-content { border: 1px solid #e5dbcf; border-radius: 18px; }
+.profil-card { padding: 36px 28px 28px; background: #EDE6DD; text-align: center; }
+.profil-avatar {
+    display: grid;
+    place-items: center;
+    width: 82px;
+    height: 82px;
+    margin: 0 auto 20px;
+    border: 1px solid rgba(46, 90, 68, .18);
+    border-radius: 50%;
+    background: #FBF9F6;
+    color: #2E5A44;
+}
+.profil-avatar svg { width: 42px; height: 42px; }
+.profil-card h2 { margin: 0 0 7px; font-size: 22px; overflow-wrap: anywhere; }
+.profil-email { margin: 0; color: #705b4d; font-size: 13px; overflow-wrap: anywhere; }
+.profil-role {
+    display: inline-block;
+    margin: 18px 0 0;
+    padding: 6px 12px;
+    border-radius: 100px;
+    background: rgba(46, 90, 68, .10);
+    color: #2E5A44;
+    font-size: 11px;
+    font-weight: 700;
+}
+.profil-logout { margin-top: 28px; padding-top: 20px; border-top: 1px solid #d8cbbd; }
+.profil-logout button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #603010;
+    font: 600 13px "Inter", sans-serif;
+    cursor: pointer;
+}
+.profil-logout button:hover { color: #2E5A44; }
+.profil-content { padding: clamp(24px, 4vw, 42px); background: #fff; box-shadow: 0 18px 55px rgba(96, 48, 16, .05); }
+.profil-form { max-width: 620px; }
+.profil-section-heading h2 { margin: 0; font-size: 21px; }
+.profil-section-heading p { margin: 8px 0 2px; color: #705b4d; font-size: 13px; line-height: 1.6; }
+.profil-security { margin-top: 12px; padding-top: 26px; border-top: 1px solid #e8dfd5; }
+.profil-form .auth-button { width: auto; justify-self: start; gap: 30px; }
 .auth-page > footer {
     padding: 22px clamp(24px, 5vw, 72px);
     background: #EDE6DD;
@@ -187,4 +239,7 @@
     .auth-story-image { min-height: 130px; margin-top: 24px; border-radius: 70px 70px 10px 10px; }
     .auth-content { padding: 36px 26px; }
     .auth-page > header nav a.site-brand { width: 100%; }
+    .profil-layout { grid-template-columns: 1fr; gap: 16px; }
+    .profil-card { padding: 26px; }
+    .profil-form .auth-button { width: 100%; }
 }

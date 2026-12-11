@@ -33,7 +33,7 @@ final class ProduitConsultationTest extends TestCase
         $this->db = DatabaseFactory::create(new Config([
             'database' => ['driver' => 'sqlite', 'file_path' => ':memory:'],
         ]));
-        foreach (['20261207000000_epices.sql', '20261208110000_images_produits.sql', '20261208120000_catalogue_images.sql'] as $fichier) {
+        foreach (['20261207000000_epices.sql', '20261208110000_images_produits.sql', '20261208120000_catalogue_images.sql', '20261211100000_corbeille_produits.sql'] as $fichier) {
             $sql = file_get_contents(__DIR__ . '/../../migrations/' . $fichier);
             self::assertIsString($sql);
             $this->db->exec($sql);
@@ -465,9 +465,11 @@ final class ProduitConsultationTest extends TestCase
     {
         $roles = ['user' => 1, 'manager' => 2, 'admin' => 3];
         $this->db->runQuery(
-            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (?, ?, ?, ?, ?)',
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+             VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
             [$id, $roles[$role], 'Utilisateur de test', 'produit-' . $id . '@example.test', 'hash']
         );
         $this->session->set('utilisateur_id', $id);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash'));
     }
 }

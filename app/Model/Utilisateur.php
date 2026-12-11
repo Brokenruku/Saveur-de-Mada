@@ -128,11 +128,11 @@ final class Utilisateur extends ActiveRecord
         )->fetchColumn();
     }
 
-    /** @return array{id:int,mot_de_passe_hash:string|null}|null */
+    /** @return array{id:int,mot_de_passe_hash:string|null,email_verifie:bool}|null */
     public function trouverPourConnexion(string $email): ?array
     {
         $ligne = $this->db->runQuery(
-            'SELECT id, mot_de_passe_hash FROM utilisateurs
+            'SELECT id, mot_de_passe_hash, email_verifie_le FROM utilisateurs
              WHERE email = ? AND est_actif = 1 AND supprime_le IS NULL',
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
@@ -143,6 +143,26 @@ final class Utilisateur extends ActiveRecord
         return [
             'id' => (int) $ligne['id'],
             'mot_de_passe_hash' => is_string($ligne['mot_de_passe_hash']) ? $ligne['mot_de_passe_hash'] : null,
+            'email_verifie' => $ligne['email_verifie_le'] !== null,
+        ];
+    }
+
+    /** @return array{id:int,nom:string,email:string}|null */
+    public function trouverEnAttenteEmail(string $email): ?array
+    {
+        $ligne = $this->db->runQuery(
+            'SELECT id, nom, email FROM utilisateurs
+             WHERE email = ? AND email_verifie_le IS NULL AND est_actif = 1 AND supprime_le IS NULL',
+            [$email]
+        )->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($ligne)) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $ligne['id'],
+            'nom' => (string) $ligne['nom'],
+            'email' => (string) $ligne['email'],
         ];
     }
 
@@ -152,7 +172,8 @@ final class Utilisateur extends ActiveRecord
         $ligne = $this->db->runQuery(
             'SELECT u.id, u.nom, u.email, r.code AS role
              FROM utilisateurs u JOIN roles r ON r.id = u.id_role
-             WHERE u.id = ? AND u.est_actif = 1 AND u.supprime_le IS NULL',
+             WHERE u.id = ? AND u.est_actif = 1 AND u.supprime_le IS NULL
+               AND u.email_verifie_le IS NOT NULL',
             [$id]
         )->fetch(PDO::FETCH_ASSOC);
         if (!is_array($ligne)) {
@@ -188,35 +209,47 @@ final class Utilisateur extends ActiveRecord
         return (int) $total === 0;
     }
 
-    public function modifierCompte(
+    public function modifierProfil(
         int $id,
         string $nom,
-        string $email,
         string $hashActuel,
         ?string $nouveauHash
     ): bool {
-        if ($nouveauHash === null) {
-            $resultat = $this->db->runQuery(
-                'UPDATE utilisateurs
-                 SET nom = ?, email = ?, modifie_le = CURRENT_TIMESTAMP
-                 WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
-                   AND NOT EXISTS (
-                       SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
-                   )',
-                [$nom, $email, $id, $hashActuel, $email, $id]
-            );
-        } else {
-            $resultat = $this->db->runQuery(
-                'UPDATE utilisateurs
-                 SET nom = ?, email = ?, mot_de_passe_hash = ?, modifie_le = CURRENT_TIMESTAMP
-                 WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL AND mot_de_passe_hash = ?
-                   AND NOT EXISTS (
-                       SELECT 1 FROM utilisateurs AS autre WHERE autre.email = ? AND autre.id <> ?
-                   )',
-                [$nom, $email, $nouveauHash, $id, $hashActuel, $email, $id]
-            );
-        }
+        $this->db->beginTransaction();
+        try {
+            if ($nouveauHash === null) {
+                $resultat = $this->db->runQuery(
+                    'UPDATE utilisateurs
+                     SET nom = ?, modifie_le = CURRENT_TIMESTAMP
+                     WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL
+                       AND email_verifie_le IS NOT NULL AND mot_de_passe_hash = ?',
+                    [$nom, $id, $hashActuel]
+                );
+            } else {
+                $resultat = $this->db->runQuery(
+                    'UPDATE utilisateurs
+                     SET nom = ?, mot_de_passe_hash = ?, modifie_le = CURRENT_TIMESTAMP
+                     WHERE id = ? AND est_actif = 1 AND supprime_le IS NULL
+                       AND email_verifie_le IS NOT NULL AND mot_de_passe_hash = ?',
+                    [$nom, $nouveauHash, $id, $hashActuel]
+                );
+            }
 
-        return $resultat->rowCount() === 1;
+            $modifie = $resultat->rowCount() === 1;
+            if ($modifie) {
+                $this->db->runQuery(
+                    "UPDATE jetons_utilisateur SET utilise_le = CURRENT_TIMESTAMP
+                     WHERE id_utilisateur = ? AND objectif = 'password_reset' AND utilise_le IS NULL",
+                    [$id]
+                );
+            }
+            $this->db->commit();
+            return $modifie;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 }

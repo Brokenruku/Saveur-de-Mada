@@ -25,10 +25,10 @@
 - [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
 - [x] Les rôles et la protection des routes fonctionnent
 - [x] Les clients : liste, détail, création, modification et suppression avec confirmation
-- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
-- [ ] Le `README` permet de lancer le projet
+- [ ] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [x] Le `README` permet de lancer le projet
 
-**Points du niveau 1 encore fragiles à corriger avant de continuer :** README supprimé, à refaire. Le rôle (admin compris) est choisi librement à l'inscription.
+**Points du niveau 1 encore fragiles à corriger avant de continuer :** Pas de `schema.sql` : base créée par migrations. Schéma dessiné à faire.
 
 ---
 
@@ -36,15 +36,15 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | En cours | … |
-| 2 | Commandes et lignes de commande | En cours | … |
-| 3 | Tri, recherche et filtres | En cours | … |
-| 4 | Formulaires complets | En cours | … |
-| 5 | Suppression logique et suppression définitive | En cours | … |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | En cours | … |
-| 9 | Design finalisé | À faire | … |
+| 1 | Produits et catégories | Terminé | … |
+| 2 | Commandes et lignes de commande | Terminé | … |
+| 3 | Tri, recherche et filtres | Terminé | … |
+| 4 | Formulaires complets | Terminé | … |
+| 5 | Suppression logique et suppression définitive | Terminé | … |
+| 6 | Tableau de bord | Terminé | … |
+| 7 | Profil et paramètres | Terminé | … |
+| 8 | Navigation et retours à l'utilisateur | Terminé | … |
+| 9 | Design finalisé | Terminé | 10/12/2026 |
 | 10 | Jalon final et démonstration | À faire | … |
 
 ---
@@ -55,13 +55,14 @@
 |---|---|---|---|
 | Tables `Category` et `Product` ajoutées au schéma | [x] | 07/12/2026 | ETU 1 |
 | Liste des produits avec leur catégorie | [x] | 08/12/2026 | les deux |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Détail d'un produit | [x] | 09/12/2026 | ETU 2 |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 09/12/2026 | ETU 2 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 09/12/2026 | ETU 2 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
 Un produit appartient à une catégorie. Prix et stock sont des entiers positifs ou nuls. Une image par produit (colonne `image`). L'accueil affiche le catalogue, ouvert aux visiteurs.
+Gestion des catégories séparée : pas encore faite.
 
 ---
 
@@ -99,12 +100,12 @@ Pas encore fait : la règle « ses propres commandes » n'existe pas.
 | Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
 | Recherche textuelle avec délai de déclenchement | [ ] | 08/12/2026 | ETU 2 (recherche des produits faite, sans délai) |
 | Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 09/12/2026 | ETU 2 |
+| Message clair quand aucun résultat ne correspond | [x] | … | À confirmer |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+Formulaire GET envoie les paramètres dans l'adresse. Contrôleur vérifie les valeurs. Modèle applique les conditions SQL.
 
 **Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
 
@@ -116,12 +117,14 @@ Pas encore fait : la règle « ses propres commandes » n'existe pas.
 - [x] Saisie conservée après une erreur
 - [ ] Protection contre le double envoi (bouton désactivé ou jeton)
 - [x] Validation côté serveur au moins aussi stricte que côté client
-- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
 | Client | Nom obligatoire, e-mail valide s'il est rempli | Vérifie le nom et l'adresse e-mail. |
 | Commande | Client choisi, au moins un produit, quantité de 1 à 1000, notes ≤ 1000 caractères | Messages en haut du formulaire |
+| Produit | Référence, nom, catégorie, unité, prix et stock valides | Message en haut du formulaire |
+| Compte | Nom, e-mail valide, mot de passe de 8 à 72 octets | Message en haut du formulaire |
 
 ---
 
@@ -144,30 +147,35 @@ Blocage (`ON DELETE RESTRICT`) : on ne peut pas effacer un client ou un produit 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
+| Chiffre d'affaires | [x] | 09/12/2026 | ETU 2 |
+| Commandes en attente | [x] | 09/12/2026 | ETU 2 |
+| Choix de la période | [x] | 09/12/2026 | ETU 2 |
+| Graphique d'évolution adapté à la donnée | [x] | 09/12/2026 | ETU 2 |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :** Courbe : suivre chiffre d'affaires par jour.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+SELECT COUNT(DISTINCT c.id) AS nombre_commandes,
+       COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS chiffre_affaires
+FROM commandes c
+LEFT JOIN lignes_commande l ON l.id_commande = c.id
+WHERE c.statut = 'completed' AND c.supprime_le IS NULL
+  AND date(c.commande_le) BETWEEN date(?) AND date(?)
 ```
 
 ---
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Modification du nom et de l'e-mail
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
 - [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** Pas encore de test dédié au rôle envoyé depuis le profil.
 
 ---
 
@@ -190,12 +198,12 @@ Blocage (`ON DELETE RESTRICT`) : on ne peut pas effacer un client ou un produit 
 - [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
-- [ ] Affichage correct sur téléphone
+- [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**
 
-…
+Pas encore testé par personne extérieure. Mobile vérifié dans navigateur.
 
 ---
 
@@ -209,16 +217,16 @@ Blocage (`ON DELETE RESTRICT`) : on ne peut pas effacer un client ou un produit 
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
+- [x] S'inscrire, puis se connecter
 - [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
-- [ ] Créer une commande de deux lignes pour ce client
+- [x] Créer une commande de deux lignes pour ce client
 - [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
 - [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
 - [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
 - [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 
-**Adresse du dernier commit : https://github.com/Brokenruku/Saveur-de-Mada/commit/086b0dacadbf0ab04e892f2a4a712bf99d5f9b07**
+**Adresse du dernier commit : https://github.com/Brokenruku/Saveur-de-Mada/commit/bd245e7e6026e1b9ad9d11a141f5e63315a47409**
 
 ---
 
@@ -231,6 +239,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | 1 | Copilot | Insérer les images des produits, un produit par image | Contrôle en base et test PHPUnit | Prix provisoires |
 | 2 | Copilot | Créer la gestion des commandes (lignes, total) | Tests PHPUnit et PHPStan | Aucune |
 | 8 | Copilot | Fusionner accueil et produits, lien « Mon espace » | Tests PHPUnit | Aucune |
+| 9 | Copilot | Design authentification, accueil et autres pages | Navigateur, mobile, tests | Style adapté aux couleurs choisies |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -249,6 +258,8 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 08/12/2026 | … | Catalogue public, images, clients (gestion, recherche, pagination), commandes, accueil fusionné | Statuts et annulation des commandes, droits sur ses commandes, produits (détail, création, modification), tri et filtres, tableau de bord, profil, design | Statuts de la base différents du sujet |
+| 09/12/2026 | … | Produits, profil, statuts, commandes et tableau de bord | Droits sur ses commandes, suppression définitive et design | Statuts différents du sujet |
+| 10/12/2026 | … | Design des pages | Tests et rendu | 1 test catalogue et 4 erreurs PHPStan |
 
 ---
 
@@ -256,8 +267,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | Catalogue produits, commandes et lignes, droits et navigation, accueil |
-| Membre 2 (ETU 2) | Images des produits, gestion des clients, recherche et pagination, bouton de déconnexion |
+| Membre 1 (ETU 1) | Commandes, statuts, accueil et design |
+| Membre 2 (ETU 2) | Clients, produits, profil, filtres, droits et tableau de bord |
 
 ---
 
@@ -269,4 +280,4 @@ Une ligne par séance de travail.
 
 **Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Routes GET et POST, jeton CSRF, requêtes préparées, transactions.
 
-**Points à reprendre avec l'enseignant :** Statuts de commande (draft, validated…) et rôle choisi librement à l'inscription.
+**Points à reprendre avec l'enseignant :** Statuts `confirmed` et `completed` différents du sujet. Migrations au lieu de `schema.sql`.

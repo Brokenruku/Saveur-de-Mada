@@ -13,6 +13,7 @@ final class Authentification
     private Utilisateur $utilisateurs;
     private TentativeConnexion $tentatives;
     private Session $session;
+    private bool $connexionAdresseNonVerifiee = false;
 
     public function __construct(Utilisateur $utilisateurs, TentativeConnexion $tentatives, Session $session)
     {
@@ -67,13 +68,16 @@ final class Authentification
 
     public function connecter(string $email, string $motDePasse, string $ip): bool
     {
+        $this->connexionAdresseNonVerifiee = false;
         $utilisateur = $this->utilisateurs->trouverPourConnexion($email);
 
         // A fixed hash keeps the verification path comparable for unknown accounts.
         $hash = is_array($utilisateur) && is_string($utilisateur['mot_de_passe_hash'])
             ? $utilisateur['mot_de_passe_hash']
             : '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
-        $valide = password_verify($motDePasse, $hash) && is_array($utilisateur);
+        $identifiantsValides = password_verify($motDePasse, $hash) && is_array($utilisateur);
+        $this->connexionAdresseNonVerifiee = $identifiantsValides && !$utilisateur['email_verifie'];
+        $valide = $identifiantsValides && $utilisateur['email_verifie'];
         $this->tentatives->enregistrer(
             hash('sha256', strtolower($email)),
             hash('sha256', $ip),
@@ -86,8 +90,14 @@ final class Authentification
 
         $this->session->regenerate(true);
         $this->session->set('utilisateur_id', (int) $utilisateur['id']);
+        $this->session->set('auth_empreinte', hash('sha256', $hash));
         $this->session->delete('csrf');
         return true;
+    }
+
+    public function derniereConnexionEmailNonVerifie(): bool
+    {
+        return $this->connexionAdresseNonVerifiee;
     }
 
     /** @return array{id:int,nom:string,email:string,role:string}|null */
@@ -99,8 +109,12 @@ final class Authentification
         }
 
         $utilisateur = $this->utilisateurs->trouverActifParId($id);
-        if ($utilisateur === null) {
+        $hash = $this->utilisateurs->hashMotDePasseActif($id);
+        $empreinte = $this->session->get('auth_empreinte');
+        if ($utilisateur === null || $hash === null || !is_string($empreinte)
+            || !hash_equals(hash('sha256', $hash), $empreinte)) {
             $this->session->delete('utilisateur_id');
+            $this->session->delete('auth_empreinte');
             return null;
         }
 
@@ -121,7 +135,6 @@ final class Authentification
     public function modifierCompte(
         int $id,
         string $nom,
-        string $email,
         string $motDePasseActuel,
         ?string $nouveauMotDePasse
     ): bool {
@@ -133,11 +146,12 @@ final class Authentification
         $nouveauHash = $nouveauMotDePasse === null
             ? null
             : password_hash($nouveauMotDePasse, PASSWORD_DEFAULT);
-        $modifie = $this->utilisateurs->modifierCompte($id, $nom, $email, $hashActuel, $nouveauHash);
+        $modifie = $this->utilisateurs->modifierProfil($id, $nom, $hashActuel, $nouveauHash);
 
         if ($modifie && $nouveauHash !== null) {
             $this->session->regenerate(true);
             $this->session->delete('csrf');
+            $this->session->set('auth_empreinte', hash('sha256', $nouveauHash));
         }
 
         return $modifie;

@@ -9,6 +9,19 @@ optimizations while meeting the requirements and preserving security and tests.
 **Security:** deliberate security rules live in **[SECURITY.md](SECURITY.md)**. Follow that file for auth, secrets, headers, XSS/CSRF, and reporting. Do not invent security policy in random comments.
 
 ---
+**Credit Optimization & Budget Control**
+
+Before executing any task, always estimate the expected credit consumption.
+
+1. **Estimate First:** Calculate or approximate how many credits the task will consume before execution. 
+2. **Evaluate Necessity:** Determine whether the task genuinely requires expensive models, advanced reasoning, or resource-intensive tools.
+3. **Optimize:** Always look for the lowest-cost approach that can achieve the desired result without compromising essential quality.
+4. **Set Priorities:** Use lightweight models and low-credit operations by default. Only use high-credit models or tools when absolutely necessary.
+5. **Avoid Waste:** Minimize unnecessary tool calls, repeated operations, redundant searches, excessive reasoning, and duplicate processing.
+6. **Compare Alternatives:** When multiple approaches are available, estimate their credit costs and choose the most efficient one.
+7. **Execution Control:** If a task is expected to consume a significant number of credits, explain why and consider a cheaper alternative before proceeding.
+
+**Core Rule:** Never spend more credits than necessary. Always estimate, optimize, and justify resource consumption before executing. Expensive operations must be the exception, not the default.
 
 ## Boot flow
 

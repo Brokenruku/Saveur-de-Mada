@@ -7,16 +7,18 @@ namespace Tests\Unit;
 use App\Command\MigrateCommand;
 use App\Controller\AuthentificationController;
 use App\Model\TentativeConnexion;
+use App\Model\ReinitialisationMotDePasse;
 use App\Model\Utilisateur;
 use App\Service\Authentification;
 use App\Service\Autorisation;
+use App\Service\VerificationEmail;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Request;
-use flight\net\Response;
 use flight\Session;
+use flight\template\View;
 use PHPUnit\Framework\TestCase;
 
 final class AuthentificationTest extends TestCase
@@ -66,6 +68,8 @@ final class AuthentificationTest extends TestCase
         self::assertSame('user', $row['code']);
         self::assertNotSame('motdepasse123', $row['mot_de_passe_hash']);
         self::assertTrue(password_verify('motdepasse123', $row['mot_de_passe_hash']));
+        self::assertFalse($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        self::assertTrue($this->auth->derniereConnexionEmailNonVerifie());
         self::assertFalse($this->auth->inscrire('Autre', 'MARIE@example.test', 'motdepasse123'));
         self::assertTrue($this->auth->inscriptionConfirmee());
         self::assertFalse($this->auth->inscriptionConfirmee());
@@ -74,6 +78,8 @@ final class AuthentificationTest extends TestCase
     public function testLoginRotatesSessionAndRejectsDisabledUsers(): void
     {
         $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
+        self::assertFalse($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        $this->verifierEmail('marie@example.test');
         $ancienId = $this->session->id();
         $ancienCsrf = $this->auth->jetonCsrf();
         self::assertFalse($this->auth->connecter('marie@example.test', 'incorrect', '127.0.0.1'));
@@ -106,7 +112,7 @@ final class AuthentificationTest extends TestCase
 
     public function testRoleChangesAreAppliedToExistingSessions(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
+        $this->inscrireEtVerifier('Marie', 'marie@example.test', 'motdepasse123');
         self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
         $modele = new Utilisateur($this->db);
         $autorisation = new Autorisation();
@@ -125,8 +131,8 @@ final class AuthentificationTest extends TestCase
 
     public function testProfileUpdateVerifiesCurrentPasswordAndKeepsPasswordWhenOmitted(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
-        $this->auth->inscrire('Paul', 'paul@example.test', 'autremotdepasse');
+        $this->inscrireEtVerifier('Marie', 'marie@example.test', 'motdepasse123');
+        $this->inscrireEtVerifier('Paul', 'paul@example.test', 'autremotdepasse');
         self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
         $utilisateur = $this->auth->utilisateur();
         self::assertIsArray($utilisateur);
@@ -136,29 +142,19 @@ final class AuthentificationTest extends TestCase
         self::assertFalse($this->auth->modifierCompte(
             $id,
             'Marie Modifiée',
-            'nouveau@example.test',
             'incorrect',
             null
         ));
         self::assertFalse($this->auth->emailDisponible('paul@example.test', $id));
-        self::assertFalse($this->auth->modifierCompte(
-            $id,
-            'Marie Modifiée',
-            'paul@example.test',
-            'motdepasse123',
-            null
-        ));
-
         self::assertTrue($this->auth->modifierCompte(
             $id,
             'Marie Modifiée',
-            'nouveau@example.test',
             'motdepasse123',
             null
         ));
         self::assertSame($sessionId, $this->session->id());
         self::assertSame('Marie Modifiée', $this->auth->utilisateur()['nom'] ?? null);
-        self::assertSame('nouveau@example.test', $this->auth->utilisateur()['email'] ?? null);
+        self::assertSame('marie@example.test', $this->auth->utilisateur()['email'] ?? null);
         $hash = $this->db->runQuery(
             'SELECT mot_de_passe_hash FROM utilisateurs WHERE id = ?',
             [$id]
@@ -167,9 +163,30 @@ final class AuthentificationTest extends TestCase
         self::assertTrue(password_verify('motdepasse123', $hash));
     }
 
+    public function testProfileViewEscapesAccountAndPreservesFormFields(): void
+    {
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('est_connecte', true);
+        $view->set('peut_consulter_clients', false);
+        $view->set('csrf_deconnexion', 'csrf');
+        $html = $view->fetch('auth/espace', [
+            'base_url' => '/', 'csrf' => 'csrf',
+            'utilisateur' => ['nom' => '<Marie>', 'email' => 'marie@example.test', 'role' => 'manager'],
+            'nom' => '<Marie>', 'email' => 'marie@example.test',
+            'erreur' => 'Erreur de saisie', 'message' => '',
+        ]);
+        self::assertStringContainsString('&lt;Marie&gt;', $html);
+        self::assertStringNotContainsString('<Marie>', $html);
+        self::assertStringContainsString('Gestionnaire', $html);
+        self::assertStringContainsString('Erreur de saisie', $html);
+        self::assertStringContainsString('name="mot_de_passe_actuel"', $html);
+        self::assertStringContainsString('name="nouveau_mot_de_passe"', $html);
+        self::assertStringContainsString('action="/deconnexion"', $html);
+    }
+
     public function testPasswordUpdateHashesPasswordRotatesSessionAndCsrf(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
+        $this->inscrireEtVerifier('Marie', 'marie@example.test', 'motdepasse123');
         self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
         $utilisateur = $this->auth->utilisateur();
         self::assertIsArray($utilisateur);
@@ -179,7 +196,6 @@ final class AuthentificationTest extends TestCase
         self::assertTrue($this->auth->modifierCompte(
             $utilisateur['id'],
             'Marie',
-            'marie@example.test',
             'motdepasse123',
             'nouveaumotdepasse'
         ));
@@ -197,11 +213,29 @@ final class AuthentificationTest extends TestCase
         self::assertTrue($this->auth->connecter('marie@example.test', 'nouveaumotdepasse', '127.0.0.1'));
     }
 
+    public function testResetInvalidatesAnExistingSession(): void
+    {
+        $sql = file_get_contents(__DIR__ . '/../../migrations/20261210150000_demandes_reinitialisation.sql');
+        self::assertIsString($sql);
+        $this->db->exec($sql);
+        $this->inscrireEtVerifier('Marie', 'marie@example.test', 'motdepasse123');
+        self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        $jeton = hash('sha256', 'jeton');
+        $reinitialisation = new ReinitialisationMotDePasse($this->db);
+        self::assertTrue($reinitialisation->creerDemande('marie@example.test', '127.0.0.1', $jeton));
+        self::assertTrue($reinitialisation->reinitialiser($jeton, password_hash('nouveaumotdepasse', PASSWORD_DEFAULT)));
+        self::assertNull($this->auth->utilisateur());
+        self::assertTrue($this->auth->connecter('marie@example.test', 'nouveaumotdepasse', '127.0.0.1'));
+    }
+
     public function testPublicRegistrationAlwaysCreatesStandardUser(): void
     {
         self::assertTrue($this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123'));
-        self::assertTrue($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
-        self::assertSame('user', $this->auth->utilisateur()['role'] ?? null);
+        self::assertFalse($this->auth->connecter('marie@example.test', 'motdepasse123', '127.0.0.1'));
+        self::assertSame('user', $this->db->runQuery(
+            'SELECT r.code FROM utilisateurs u JOIN roles r ON r.id = u.id_role WHERE u.email = ?',
+            ['marie@example.test']
+        )->fetchColumn());
     }
 
     public function testRegistrationCannotAssignPrivilegedRoleFromSubmittedForm(): void
@@ -215,19 +249,28 @@ final class AuthentificationTest extends TestCase
             'confirmation' => 'motdepasse123',
             'role' => 'admin',
         ]);
+        $verification = $this->getMockBuilder(VerificationEmail::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['demanderVerification'])
+            ->getMock();
+        $verification->expects(self::once())->method('demanderVerification')
+            ->with('marie@example.test', self::anything())->willReturn(true);
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
-            ->addMethods(['request', 'response'])->getMock();
+            ->addMethods(['request', 'render'])->getMock();
         $app->method('request')->willReturn($request);
-        $response = $this->getMockBuilder(Response::class)->disableOriginalConstructor()
-            ->onlyMethods(['status', 'header', 'send'])->getMock();
-        $response->expects(self::once())->method('status')->with(303);
-        $response->expects(self::once())->method('header')->with('Location', '/connexion');
-        $app->method('response')->willReturn($response);
+        $app->expects(self::once())->method('render')->with(
+            'auth/verification_email',
+            self::callback(static function (array $data): bool {
+                return $data['email'] === ''
+                    && strpos($data['message'], 'confirmer votre adresse') !== false;
+            })
+        );
 
         $controller = new AuthentificationController(
             $app,
             $this->auth,
             new Autorisation(),
+            $verification,
             new Config([])
         );
         $controller->inscription();
@@ -254,8 +297,8 @@ final class AuthentificationTest extends TestCase
 
     public function testRoleManagementNeverRemovesTheLastActiveAdministrator(): void
     {
-        $this->auth->inscrire('Marie', 'marie@example.test', 'motdepasse123');
-        $this->auth->inscrire('Paul', 'paul@example.test', 'autremotdepasse');
+        $this->inscrireEtVerifier('Marie', 'marie@example.test', 'motdepasse123');
+        $this->inscrireEtVerifier('Paul', 'paul@example.test', 'autremotdepasse');
         $modele = new Utilisateur($this->db);
         $idMarie = (int) $this->db->runQuery(
             'SELECT id FROM utilisateurs WHERE email = ?',
@@ -276,6 +319,20 @@ final class AuthentificationTest extends TestCase
         self::assertCount(2, $comptes);
         self::assertSame('manager', $comptes[0]['role']);
         self::assertSame('admin', $comptes[1]['role']);
+    }
+
+    private function inscrireEtVerifier(string $nom, string $email, string $motDePasse): void
+    {
+        self::assertTrue($this->auth->inscrire($nom, $email, $motDePasse));
+        $this->verifierEmail($email);
+    }
+
+    private function verifierEmail(string $email): void
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET email_verifie_le = CURRENT_TIMESTAMP WHERE email = ?',
+            [$email]
+        );
     }
 
     private function rememberSessionId(): void
