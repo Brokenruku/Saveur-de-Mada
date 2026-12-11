@@ -13,6 +13,7 @@ use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
 use flight\Session;
+use flight\template\View;
 use PHPUnit\Framework\TestCase;
 
 final class AuthentificationTest extends TestCase
@@ -161,6 +162,27 @@ final class AuthentificationTest extends TestCase
         )->fetchColumn();
         self::assertIsString($hash);
         self::assertTrue(password_verify('motdepasse123', $hash));
+    }
+
+    public function testProfileViewEscapesAccountAndPreservesFormFields(): void
+    {
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('est_connecte', true);
+        $view->set('peut_consulter_clients', false);
+        $view->set('csrf_deconnexion', 'csrf');
+        $html = $view->fetch('auth/espace', [
+            'base_url' => '/', 'csrf' => 'csrf',
+            'utilisateur' => ['nom' => '<Marie>', 'email' => 'marie@example.test', 'role' => 'manager'],
+            'nom' => '<Marie>', 'email' => 'marie@example.test',
+            'erreur' => 'Erreur de saisie', 'message' => '',
+        ]);
+        self::assertStringContainsString('&lt;Marie&gt;', $html);
+        self::assertStringNotContainsString('<Marie>', $html);
+        self::assertStringContainsString('Gestionnaire', $html);
+        self::assertStringContainsString('Erreur de saisie', $html);
+        self::assertStringContainsString('name="mot_de_passe_actuel"', $html);
+        self::assertStringContainsString('name="nouveau_mot_de_passe"', $html);
+        self::assertStringContainsString('action="/deconnexion"', $html);
     }
 
     public function testPasswordUpdateHashesPasswordRotatesSessionAndCsrf(): void
