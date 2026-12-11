@@ -13,7 +13,6 @@ require __DIR__ . '/../layout/entete.php';
 ?>
 <div class="profil">
     <div class="profil-heading">
-        <p class="auth-eyebrow">Saveur de Mada · Votre compte</p>
         <h1>Mon espace</h1>
         <p>Retrouvez et modifiez vos informations personnelles.</p>
     </div>
@@ -43,7 +42,6 @@ require __DIR__ . '/../layout/entete.php';
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                 <div class="profil-section-heading">
                     <h2 id="profil-informations">Informations personnelles</h2>
-                    <p>Les informations associées à votre compte.</p>
                 </div>
                 <label for="nom">Nom
                     <input id="nom" name="nom" value="<?= htmlspecialchars($nom, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" autocomplete="name" required>
