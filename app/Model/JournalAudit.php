@@ -18,9 +18,49 @@ final class JournalAudit extends ActiveRecord
         $this->db = $db;
     }
 
-    public function compter(): int
+    public function compter(
+        ?string $action = null,
+        ?int $acteur = null,
+        ?string $dateDebut = null,
+        ?string $dateFin = null
+    ): int
     {
-        return (int) $this->db->runQuery('SELECT COUNT(*) FROM journaux_audit')->fetchColumn();
+        [$where, $parametres] = $this->filtres($action, $acteur, $dateDebut, $dateFin);
+
+        return (int) $this->db->runQuery(
+            'SELECT COUNT(*) FROM journaux_audit j' . $where,
+            $parametres
+        )->fetchColumn();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function actions(): array
+    {
+        return $this->db->runQuery(
+            'SELECT DISTINCT action FROM journaux_audit ORDER BY action'
+        )->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * @return list<array{id:int,nom:string}>
+     */
+    public function acteurs(): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT DISTINCT u.id, u.nom
+             FROM journaux_audit j
+             JOIN utilisateurs u ON u.id = j.id_acteur
+             ORDER BY u.nom COLLATE NOCASE, u.id'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $acteurs = [];
+        foreach ($lignes as $ligne) {
+            $acteurs[] = ['id' => (int) $ligne['id'], 'nom' => (string) $ligne['nom']];
+        }
+
+        return $acteurs;
     }
 
     /**
@@ -35,8 +75,16 @@ final class JournalAudit extends ActiveRecord
      *     cree_le:string
      * }>
      */
-    public function lister(int $limite, int $decalage): array
+    public function lister(
+        int $limite,
+        int $decalage,
+        ?string $action = null,
+        ?int $acteur = null,
+        ?string $dateDebut = null,
+        ?string $dateFin = null
+    ): array
     {
+        [$where, $parametres] = $this->filtres($action, $acteur, $dateDebut, $dateFin);
         $lignes = $this->db->runQuery(
             'SELECT j.id, j.action, j.type_entite, j.id_entite, j.details, j.cree_le,
                     CASE WHEN acteur.id IS NULL THEN NULL
@@ -55,9 +103,10 @@ final class JournalAudit extends ActiveRecord
                 ON j.type_entite = \'client\' AND client_cible.id = j.id_entite
              LEFT JOIN produits produit_cible
                 ON j.type_entite = \'produit\' AND produit_cible.id = j.id_entite
+             ' . $where . '
              ORDER BY j.cree_le DESC, j.id DESC
              LIMIT ? OFFSET ?',
-            [$limite, $decalage]
+            array_merge($parametres, [$limite, $decalage])
         )->fetchAll(PDO::FETCH_ASSOC);
 
         $journal = [];
@@ -75,5 +124,36 @@ final class JournalAudit extends ActiveRecord
         }
 
         return $journal;
+    }
+
+    /**
+     * @return array{0:string,1:list<mixed>}
+     */
+    private function filtres(
+        ?string $action,
+        ?int $acteur,
+        ?string $dateDebut,
+        ?string $dateFin
+    ): array {
+        $conditions = [];
+        $parametres = [];
+        if ($action !== null) {
+            $conditions[] = 'j.action = ?';
+            $parametres[] = $action;
+        }
+        if ($acteur !== null) {
+            $conditions[] = 'j.id_acteur = ?';
+            $parametres[] = $acteur;
+        }
+        if ($dateDebut !== null) {
+            $conditions[] = 'j.cree_le >= ?';
+            $parametres[] = $dateDebut . ' 00:00:00';
+        }
+        if ($dateFin !== null) {
+            $conditions[] = 'j.cree_le < date(?, \'+1 day\')';
+            $parametres[] = $dateFin;
+        }
+
+        return [$conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions), $parametres];
     }
 }

@@ -3,6 +3,8 @@
 /** @var int $total_clients */
 /** @var int $total_produits */
 /** @var int $total_commandes */
+/** @var int $alerte_stock_bas */
+/** @var int $alerte_commandes_retard */
 /** @var string $base_url */
 /** @var string $periode */
 /** @var string $date_debut */
@@ -53,6 +55,31 @@ require __DIR__ . '/layout/entete.php';
 <?php if ($erreur !== ''): ?>
     <p role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
 <?php endif; ?>
+<section class="dashboard-alerts" aria-label="Alertes du tableau de bord">
+    <h2>Alertes</h2>
+    <?php if ($alerte_stock_bas === 0 && $alerte_commandes_retard === 0): ?>
+        <p>Aucune alerte à signaler.</p>
+    <?php else: ?>
+        <ul>
+            <?php if ($alerte_stock_bas > 0): ?>
+                <li>
+                    <span aria-hidden="true">⚠</span>
+                    <strong>Stock bas :</strong>
+                    <?= $alerte_stock_bas ?> produit(s) avec <?= \App\Model\Produit::SEUIL_STOCK_BAS ?> unités ou moins.
+                    <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>?stock_bas=1">Voir les produits concernés</a>
+                </li>
+            <?php endif; ?>
+            <?php if ($alerte_commandes_retard > 0): ?>
+                <li>
+                    <span aria-hidden="true">⏰</span>
+                    <strong>Commandes en retard :</strong>
+                    <?= $alerte_commandes_retard ?> commande(s) ouverte(s) depuis au moins <?= \App\Model\Commande::DELAI_RETARD_JOURS ?> jours.
+                    <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes?retard=1">Voir les commandes concernées</a>
+                </li>
+            <?php endif; ?>
+        </ul>
+    <?php endif; ?>
+</section>
 <?php if ($indicateurs !== null): ?>
     <p>Données calculées selon la date de commande : <?= htmlspecialchars($libelle_periode, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.</p>
     <section class="dashboard-indicators" aria-label="Indicateurs de la période">

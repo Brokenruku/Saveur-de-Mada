@@ -7,6 +7,7 @@
 /** @var int|null $categorie */
 /** @var string $tri */
 /** @var bool $peut_gerer */
+/** @var bool $stock_bas */
 /** @var list<array{id:int,nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> $produits */
 $titre = 'Accueil';
 $style_catalogue = true;
@@ -19,6 +20,9 @@ if ($categorie !== null) {
 }
 if ($tri !== 'nom_asc') {
     $parametresPagination[] = 'tri=' . rawurlencode($tri);
+}
+if ($stock_bas) {
+    $parametresPagination[] = 'stock_bas=1';
 }
 $suffixePagination = $parametresPagination === [] ? '' : '&amp;' . implode('&amp;', $parametresPagination);
 require __DIR__ . '/../layout/entete.php';
@@ -38,7 +42,13 @@ require __DIR__ . '/../layout/entete.php';
     <a class="catalogue-add" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>produits/nouveau">+ Créer un produit</a>
 <?php endif; ?>
 </div>
+<?php if ($stock_bas): ?>
+    <p role="status">Produits avec un stock inférieur ou égal à <?= \App\Model\Produit::SEUIL_STOCK_BAS ?> unités.</p>
+<?php endif; ?>
 <form class="catalogue-filters" method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <?php if ($stock_bas): ?>
+        <input type="hidden" name="stock_bas" value="1">
+    <?php endif; ?>
     <div class="catalogue-filter catalogue-search">
     <label for="q">Rechercher</label>
     <input
@@ -70,7 +80,7 @@ require __DIR__ . '/../layout/entete.php';
     </select>
     </div>
     <button type="submit">Appliquer</button>
-    <?php if ($recherche !== '' || $categorie !== null || $tri !== 'nom_asc'): ?>
+    <?php if ($stock_bas || $recherche !== '' || $categorie !== null || $tri !== 'nom_asc'): ?>
         <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Effacer les filtres</a>
     <?php endif; ?>
 </form>

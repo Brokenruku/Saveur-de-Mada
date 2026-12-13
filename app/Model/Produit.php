@@ -10,6 +10,8 @@ use PDO;
 
 final class Produit extends ActiveRecord
 {
+    public const SEUIL_STOCK_BAS = 5;
+
     private SimplePdo $db;
 
     public function __construct(SimplePdo $db)
@@ -24,10 +26,11 @@ final class Produit extends ActiveRecord
         int $decalage = 0,
         string $recherche = '',
         ?int $categorieId = null,
-        string $tri = 'nom_asc'
+        string $tri = 'nom_asc',
+        bool $stockBas = false
     ): array
     {
-        $filtre = $this->filtreRecherche($recherche, $categorieId);
+        $filtre = $this->filtreRecherche($recherche, $categorieId, $stockBas);
         $sql = 'SELECT p.id, p.nom, c.nom AS categorie, p.prix_ariary, p.libelle_unite, p.image
                 FROM produits p JOIN categories c ON c.id = p.id_categorie
                 WHERE p.supprime_le IS NULL AND p.suppression_definitive_le IS NULL
@@ -156,9 +159,23 @@ final class Produit extends ActiveRecord
         return (int) $this->db->runQuery($sql, $parametres)->fetchColumn() === 0;
     }
 
-    public function compterActifs(string $recherche = '', ?int $categorieId = null): int
+    public function compterActifs(
+        string $recherche = '',
+        ?int $categorieId = null,
+        bool $stockBas = false
+    ): int
     {
-        $filtre = $this->filtreRecherche($recherche, $categorieId);
+        return $this->compterFiltres($recherche, $categorieId, $stockBas);
+    }
+
+    public function compterStockBas(): int
+    {
+        return $this->compterFiltres('', null, true);
+    }
+
+    private function compterFiltres(string $recherche, ?int $categorieId, bool $stockBas = false): int
+    {
+        $filtre = $this->filtreRecherche($recherche, $categorieId, $stockBas);
         $total = $this->db->runQuery(
             'SELECT COUNT(*)
              FROM produits p JOIN categories c ON c.id = p.id_categorie
@@ -257,10 +274,14 @@ final class Produit extends ActiveRecord
     /**
      * @return array{sql:string,parametres:list<int|string>}
      */
-    private function filtreRecherche(string $recherche, ?int $categorieId): array
+    private function filtreRecherche(string $recherche, ?int $categorieId, bool $stockBas = false): array
     {
         $sql = '';
         $parametres = [];
+
+        if ($stockBas) {
+            $sql .= ' AND p.quantite_stock <= ' . self::SEUIL_STOCK_BAS;
+        }
 
         if ($categorieId !== null) {
             $sql .= ' AND p.id_categorie = ?';
