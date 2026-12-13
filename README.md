@@ -52,6 +52,11 @@ Les autres comptes sont promus depuis **Comptes** par un administrateur. Le dern
 | Gestionnaire | Droits utilisateur, gérer le catalogue produits, changer le statut des commandes, consulter le tableau de bord |
 | Administrateur | Tous les droits gestionnaire, gérer les rôles et activer/désactiver les comptes |
 
+Les changements de rôle sont enregistrés dans `journaux_audit` avec l’ancien et le
+nouveau rôle ainsi que l’acteur. Les attributions par commande CLI sont également
+journalisées, avec un acteur nul puisqu’elles sont effectuées hors session utilisateur.
+L’écran de consultation du journal n’est pas encore disponible.
+
 ## Lancer le projet
 
 ```sh

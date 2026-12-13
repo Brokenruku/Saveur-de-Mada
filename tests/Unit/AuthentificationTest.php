@@ -315,6 +315,24 @@ final class AuthentificationTest extends TestCase
         self::assertTrue($modele->modifierAcces($idMarie, 'manager', true));
         self::assertFalse($modele->modifierAcces($idPaul, 'user', false));
 
+        $historique = $this->db->runQuery(
+            "SELECT id_acteur, details FROM journaux_audit WHERE action = 'changement_role' ORDER BY id"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        self::assertCount(3, $historique);
+        self::assertNull($historique[0]['id_acteur']);
+        self::assertSame(
+            ['ancien_role' => 'user', 'nouveau_role' => 'admin'],
+            json_decode((string) $historique[0]['details'], true)
+        );
+        self::assertSame(
+            ['ancien_role' => 'user', 'nouveau_role' => 'admin'],
+            json_decode((string) $historique[1]['details'], true)
+        );
+        self::assertSame(
+            ['ancien_role' => 'admin', 'nouveau_role' => 'manager'],
+            json_decode((string) $historique[2]['details'], true)
+        );
+
         $comptes = $modele->listerPourGestion();
         self::assertCount(2, $comptes);
         self::assertSame('manager', $comptes[0]['role']);

@@ -95,6 +95,18 @@ final class CompteControllerTest extends TestCase
                 'SELECT r.code FROM utilisateurs u JOIN roles r ON r.id = u.id_role WHERE u.id = 2'
             )->fetchColumn()
         );
+        $audit = $this->db->runQuery(
+            "SELECT id_acteur, action, type_entite, id_entite, details
+             FROM journaux_audit WHERE action = 'changement_role'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        self::assertIsArray($audit);
+        self::assertSame(1, (int) $audit['id_acteur']);
+        self::assertSame('utilisateur', $audit['type_entite']);
+        self::assertSame(2, (int) $audit['id_entite']);
+        self::assertSame(
+            ['ancien_role' => 'user', 'nouveau_role' => 'manager'],
+            json_decode((string) $audit['details'], true)
+        );
     }
 
     public function testAdministratorCannotChangeOwnAccessAndManagerCannotManageAccounts(): void

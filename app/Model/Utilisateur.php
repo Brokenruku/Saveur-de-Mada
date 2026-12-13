@@ -40,7 +40,7 @@ final class Utilisateur extends ActiveRecord
         return $resultat->rowCount() === 1;
     }
 
-    public function attribuerRole(string $email, string $codeRole): bool
+    public function attribuerRole(string $email, string $codeRole, ?int $acteur = null): bool
     {
         if (!in_array($codeRole, self::ROLES_COMPTE, true)) {
             throw new InvalidArgumentException('Le rôle demandé est invalide.');
@@ -57,7 +57,12 @@ final class Utilisateur extends ActiveRecord
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
         return is_array($utilisateur)
-            && $this->modifierAcces((int) $utilisateur['id'], $codeRole, (int) $utilisateur['est_actif'] === 1);
+            && $this->modifierAcces(
+                (int) $utilisateur['id'],
+                $codeRole,
+                (int) $utilisateur['est_actif'] === 1,
+                $acteur
+            );
     }
 
     /** @return list<array{id:int,nom:string,email:string,role:string,est_actif:bool,cree_le:string}> */
@@ -86,7 +91,7 @@ final class Utilisateur extends ActiveRecord
         return $utilisateurs;
     }
 
-    public function modifierAcces(int $id, string $codeRole, bool $actif): bool
+    public function modifierAcces(int $id, string $codeRole, bool $actif, ?int $acteur = null): bool
     {
         if (!in_array($codeRole, self::ROLES_COMPTE, true)) {
             throw new InvalidArgumentException('Le rôle demandé est invalide.');
@@ -98,27 +103,63 @@ final class Utilisateur extends ActiveRecord
         }
 
         $conserveAdministrateur = $codeRole === 'admin' && $actif ? 1 : 0;
-        $resultat = $this->db->runQuery(
-            'UPDATE utilisateurs
-             SET id_role = ?, est_actif = ?, modifie_le = CURRENT_TIMESTAMP
-             WHERE id = ? AND supprime_le IS NULL
-               AND (
-                   ? = 1
-                   OR NOT EXISTS (
-                       SELECT 1 FROM roles role_actuel
-                       WHERE role_actuel.id = utilisateurs.id_role AND role_actuel.code = \'admin\'
-                   )
-                   OR EXISTS (
-                       SELECT 1 FROM utilisateurs autre
-                       JOIN roles role_autre ON role_autre.id = autre.id_role
-                       WHERE autre.id <> utilisateurs.id AND autre.est_actif = 1
-                         AND autre.supprime_le IS NULL AND role_autre.code = \'admin\'
-                   )
-               )',
-            [(int) $role, $actif ? 1 : 0, $id, $conserveAdministrateur]
-        );
+        $this->db->beginTransaction();
+        try {
+            $rolePrecedent = $this->db->runQuery(
+                'SELECT r.code FROM utilisateurs u JOIN roles r ON r.id = u.id_role
+                 WHERE u.id = ? AND u.supprime_le IS NULL',
+                [$id]
+            )->fetchColumn();
+            if (!is_string($rolePrecedent)) {
+                $this->db->rollBack();
+                return false;
+            }
 
-        return $resultat->rowCount() === 1;
+            $resultat = $this->db->runQuery(
+                'UPDATE utilisateurs
+                 SET id_role = ?, est_actif = ?, modifie_le = CURRENT_TIMESTAMP
+                 WHERE id = ? AND supprime_le IS NULL
+                   AND (
+                       ? = 1
+                       OR NOT EXISTS (
+                           SELECT 1 FROM roles role_actuel
+                           WHERE role_actuel.id = utilisateurs.id_role AND role_actuel.code = \'admin\'
+                       )
+                       OR EXISTS (
+                           SELECT 1 FROM utilisateurs autre
+                           JOIN roles role_autre ON role_autre.id = autre.id_role
+                           WHERE autre.id <> utilisateurs.id AND autre.est_actif = 1
+                             AND autre.supprime_le IS NULL AND role_autre.code = \'admin\'
+                       )
+                   )',
+                [(int) $role, $actif ? 1 : 0, $id, $conserveAdministrateur]
+            );
+            if ($resultat->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            if ($rolePrecedent !== $codeRole) {
+                $details = json_encode([
+                    'ancien_role' => $rolePrecedent,
+                    'nouveau_role' => $codeRole,
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $this->db->runQuery(
+                    'INSERT INTO journaux_audit
+                        (id_acteur, action, type_entite, id_entite, details)
+                     VALUES (?, ?, ?, ?, ?)',
+                    [$acteur, 'changement_role', 'utilisateur', $id, $details]
+                );
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function compterActifs(): int
