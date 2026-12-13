@@ -50,6 +50,8 @@ final class CommandeController
         $statut = is_string($valeurStatut) && in_array($valeurStatut, Commande::STATUTS, true)
             ? $valeurStatut
             : 'tous';
+        $retardDemande = $query->__get('retard');
+        $enRetard = $retardDemande === '1';
         $valeurTri = $query->__get('tri');
         $tri = is_string($valeurTri) && in_array($valeurTri, ['date_asc', 'date_desc'], true)
             ? $valeurTri
@@ -58,7 +60,7 @@ final class CommandeController
         $valeurPage = $query->__get('page');
         $pageDemandee = filter_var($valeurPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $pageDemandee = $pageDemandee === false ? 1 : (int) $pageDemandee;
-        $totalCommandes = $this->commandes->compterActives($statut);
+        $totalCommandes = $this->commandes->compterActives($statut, $enRetard);
         $totalPages = max(1, (int) ceil($totalCommandes / self::COMMANDES_PAR_PAGE));
         $page = min($pageDemandee, $totalPages);
         $decalage = ($page - 1) * self::COMMANDES_PAR_PAGE;
@@ -68,9 +70,11 @@ final class CommandeController
                 $statut,
                 $tri,
                 self::COMMANDES_PAR_PAGE,
-                $decalage
+                $decalage,
+                $enRetard
             ),
             'statut' => $statut,
+            'retard' => $enRetard,
             'tri' => $tri,
             'page' => $page,
             'total_pages' => $totalPages,

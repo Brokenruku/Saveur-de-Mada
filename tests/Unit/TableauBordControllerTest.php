@@ -60,13 +60,15 @@ final class TableauBordControllerTest extends TestCase
         $this->db->exec("INSERT INTO produits
             (id, id_categorie, sku, nom, prix_ariary, libelle_unite, quantite_stock)
             VALUES (1, 1, 'P-1', 'Poivre', 100, 'sachet', 2)");
+        $dateCommandeEnRetard = $aujourdhui->modify('-8 days')->format('Y-m-d');
         $this->db->exec("INSERT INTO commandes
             (id, reference, id_client, cree_par, statut, commande_le)
             VALUES
                 (1, 'CMD-1', 1, 1, 'draft', '{$this->dateAujourdhui} 10:00:00'),
                 (2, 'CMD-2', 1, 1, 'completed', '{$this->dateHier} 10:00:00'),
                 (3, 'CMD-3', 1, 1, 'completed', '{$this->dateDemain} 10:00:00'),
-                (4, 'CMD-4', 1, 1, 'cancelled', '{$this->dateAujourdhui} 12:00:00')");
+                (4, 'CMD-4', 1, 1, 'cancelled', '{$this->dateAujourdhui} 12:00:00'),
+                (5, 'CMD-5', 1, 1, 'confirmed', '{$dateCommandeEnRetard} 10:00:00')");
         $this->db->exec("INSERT INTO lignes_commande
             (id_commande, id_produit, nom_produit, libelle_unite, quantite, prix_unitaire_ariary)
             VALUES
@@ -109,7 +111,9 @@ final class TableauBordControllerTest extends TestCase
                 self::assertSame(1, $data['total_utilisateurs']);
                 self::assertSame(1, $data['total_clients']);
                 self::assertSame(1, $data['total_produits']);
-                self::assertSame(4, $data['total_commandes']);
+                self::assertSame(5, $data['total_commandes']);
+                self::assertSame(1, $data['alerte_stock_bas']);
+                self::assertSame(1, $data['alerte_commandes_retard']);
                 self::assertSame([
                     'chiffre_affaires' => 200,
                     'nombre_commandes' => 1,
@@ -142,6 +146,12 @@ final class TableauBordControllerTest extends TestCase
                 self::assertStringContainsString('Chiffre d’affaires par jour', $html);
                 self::assertStringContainsString('<polyline', $html);
                 self::assertStringContainsString('Chiffre d’affaires ÷ commandes terminées', $html);
+                self::assertStringContainsString('Stock bas', $html);
+                self::assertStringContainsString('⚠', $html);
+                self::assertStringContainsString('/?stock_bas=1', $html);
+                self::assertStringContainsString('Commandes en retard', $html);
+                self::assertStringContainsString('⏰', $html);
+                self::assertStringContainsString('/commandes?retard=1', $html);
                 return true;
             })
         );

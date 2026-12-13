@@ -4,6 +4,7 @@
 /** @var bool $peut_changer_statut */
 /** @var string $csrf_statut */
 /** @var string $statut */
+/** @var bool $retard */
 /** @var string $tri */
 /** @var int $page */
 /** @var int $total_pages */
@@ -13,6 +14,9 @@ $titre = 'Commandes';
 $parametresPagination = [];
 if ($statut !== 'tous') {
     $parametresPagination[] = 'statut=' . rawurlencode($statut);
+}
+if ($retard) {
+    $parametresPagination[] = 'retard=1';
 }
 if ($tri !== 'date_desc') {
     $parametresPagination[] = 'tri=' . rawurlencode($tri);
@@ -42,8 +46,12 @@ require __DIR__ . '/../layout/entete.php';
         <option value="date_asc"<?= $tri === 'date_asc' ? ' selected' : '' ?>>Plus anciennes</option>
     </select>
     </div>
+    <div>
+    <label for="retard">Commandes en retard (7 jours minimum)</label>
+    <input id="retard" type="checkbox" name="retard" value="1"<?= $retard ? ' checked' : '' ?>>
+    </div>
     <button type="submit">Appliquer</button>
-    <?php if ($statut !== 'tous' || $tri !== 'date_desc'): ?>
+    <?php if ($statut !== 'tous' || $tri !== 'date_desc' || $retard): ?>
         <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Effacer les filtres</a>
     <?php endif; ?>
 </form>

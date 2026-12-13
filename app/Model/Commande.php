@@ -11,6 +11,7 @@ use RuntimeException;
 
 final class Commande extends ActiveRecord
 {
+    public const DELAI_RETARD_JOURS = 7;
     public const STATUTS = ['draft', 'confirmed', 'completed', 'cancelled'];
     public const LIBELLES_STATUTS = [
         'draft' => 'Brouillon',
@@ -261,10 +262,11 @@ final class Commande extends ActiveRecord
         string $statut = 'tous',
         string $tri = 'date_desc',
         ?int $limite = null,
-        int $decalage = 0
+        int $decalage = 0,
+        bool $enRetard = false
     ): array
     {
-        $filtre = $this->filtreStatut($statut);
+        $filtre = $this->filtreStatut($statut, $enRetard);
         $ordre = $tri === 'date_asc' ? 'c.commande_le ASC, c.id ASC' : 'c.commande_le DESC, c.id DESC';
         $sql = 'SELECT c.id, c.reference, c.statut, c.commande_le, cl.nom AS client,
                        COALESCE(SUM(l.quantite * l.prix_unitaire_ariary), 0) AS total
@@ -300,9 +302,9 @@ final class Commande extends ActiveRecord
         return $commandes;
     }
 
-    public function compterActives(string $statut = 'tous'): int
+    public function compterActives(string $statut = 'tous', bool $enRetard = false): int
     {
-        $filtre = $this->filtreStatut($statut);
+        $filtre = $this->filtreStatut($statut, $enRetard);
         $total = $this->db->runQuery(
             'SELECT COUNT(*) FROM commandes c WHERE c.supprime_le IS NULL' . $filtre['sql'],
             $filtre['parametres']
@@ -396,13 +398,23 @@ final class Commande extends ActiveRecord
     /**
      * @return array{sql:string,parametres:list<string>}
      */
-    private function filtreStatut(string $statut): array
+    private function filtreStatut(string $statut, bool $enRetard = false): array
     {
+        $sql = '';
+        $parametres = [];
         if (!in_array($statut, self::STATUTS, true)) {
-            return ['sql' => '', 'parametres' => []];
+            $statut = 'tous';
+        }
+        if ($statut !== 'tous') {
+            $sql .= ' AND c.statut = ?';
+            $parametres[] = $statut;
+        }
+        if ($enRetard) {
+            $sql .= " AND c.statut IN ('draft', 'confirmed')
+                      AND datetime(c.commande_le) <= datetime('now', '-" . self::DELAI_RETARD_JOURS . " days')";
         }
 
-        return ['sql' => ' AND c.statut = ?', 'parametres' => [$statut]];
+        return ['sql' => $sql, 'parametres' => $parametres];
     }
 
     /** @return array{id:int,reference:string,statut:string,commande_le:string,notes:?string,id_client:int,client:string,createur:string,total:int}|null */

@@ -403,6 +403,57 @@ final class CommandeTest extends TestCase
         $controller->liste();
     }
 
+    public function testOverdueOrdersAreFilteredAndListedByDatabaseQuery(): void
+    {
+        $dateRetard = date('Y-m-d H:i:s', time() - (8 * 86400));
+        $dateRecente = date('Y-m-d H:i:s');
+        $idsEnRetard = [];
+        foreach ([
+            ['RETARD-DRAFT', 'draft', $dateRetard],
+            ['RETARD-CONFIRMED', 'confirmed', $dateRetard],
+            ['RETARD-COMPLETED', 'completed', $dateRetard],
+            ['RECENTE-CONFIRMED', 'confirmed', $dateRecente],
+        ] as [$reference, $statut, $date]) {
+            $this->db->runQuery(
+                'INSERT INTO commandes (reference, id_client, cree_par, statut, commande_le)
+                 VALUES (?, 1, 1, ?, ?)',
+                [$reference, $statut, $date]
+            );
+            if (strpos($reference, 'RETARD-') === 0 && $statut !== 'completed') {
+                $idsEnRetard[] = (int) $this->db->lastInsertId();
+            }
+        }
+
+        self::assertSame(2, $this->commandes->compterActives('tous', true));
+        self::assertSame(
+            $idsEnRetard,
+            array_column($this->commandes->lister('tous', 'date_asc', null, 0, true), 'id')
+        );
+
+        $this->session->set('utilisateur_id', 1);
+        $controller = $this->controleur([], ['render'], ['retard' => '1', 'tri' => 'date_asc']);
+        $this->app->expects(self::once())->method('render')->with(
+            'commandes/liste',
+            self::callback(static function (array $data) use ($idsEnRetard): bool {
+                self::assertTrue($data['retard']);
+                self::assertSame(2, $data['total_commandes']);
+                self::assertSame($idsEnRetard, array_column($data['commandes'], 'id'));
+
+                $view = new View(dirname(__DIR__, 2) . '/app/views');
+                $view->set('peut_consulter_clients', false);
+                $view->set('peut_consulter_commandes', true);
+                $view->set('est_connecte', true);
+                $view->set('csrf_deconnexion', '');
+                $html = $view->fetch('commandes/liste', array_merge(['base_url' => '/'], $data));
+                self::assertStringContainsString('name="retard" value="1" checked', $html);
+                self::assertStringContainsString('7 jours minimum', $html);
+                return true;
+            })
+        );
+
+        $controller->liste();
+    }
+
     public function testCommandListPaginatesAndKeepsFiltersInNavigationLinks(): void
     {
         $ids = [];

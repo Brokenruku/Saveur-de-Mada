@@ -272,12 +272,15 @@ body.workspace-page > main {
     text-transform: uppercase;
 }
 .product-detail dl { padding: 0; border: 0; border-radius: 0; }
-.dashboard-card, .dashboard-chart {
+.dashboard-card, .dashboard-chart, .dashboard-alerts {
     padding: 24px;
     border: 1px solid #e8dfd5;
     border-radius: 14px;
     background: #fff;
 }
+.dashboard-alerts ul { margin-bottom: 0; }
+.dashboard-alerts li { padding: 5px 0; }
+.dashboard-alerts li > span { display: inline-block; min-width: 1.5em; font-weight: 700; }
 .dashboard-card h2 { font-size: 15px; }
 .dashboard-card p { color: #2E5A44; font-size: 1.7rem; }
 .workspace-page section > ul {

@@ -37,6 +37,9 @@ final class ProduitController
     public function liste(): void
     {
         $categories = $this->produits->categoriesActives();
+        $peutGerer = $this->utilisateurPeutGerer();
+        $stockBasDemande = $this->app->request()->query->__get('stock_bas');
+        $stockBas = $peutGerer && $stockBasDemande === '1';
 
         $valeurRecherche = $this->app->request()->query->__get('q');
         $recherche = is_string($valeurRecherche) ? trim($valeurRecherche) : '';
@@ -64,7 +67,10 @@ final class ProduitController
 
         $totalPages = max(
             1,
-            (int) ceil($this->produits->compterActifs($recherche, $categorieId) / self::PRODUITS_PAR_PAGE)
+            (int) ceil(
+                $this->produits->compterActifs($recherche, $categorieId, $stockBas)
+                / self::PRODUITS_PAR_PAGE
+            )
         );
         $page = min($pageDemandee, $totalPages);
         $decalage = ($page - 1) * self::PRODUITS_PAR_PAGE;
@@ -75,7 +81,8 @@ final class ProduitController
                 $decalage,
                 $recherche,
                 $categorieId,
-                $tri
+                $tri,
+                $stockBas
             ),
             'page' => $page,
             'total_pages' => $totalPages,
@@ -83,7 +90,8 @@ final class ProduitController
             'categories' => $categories,
             'categorie' => $categorieId,
             'tri' => $tri,
-            'peut_gerer' => $this->utilisateurPeutGerer(),
+            'peut_gerer' => $peutGerer,
+            'stock_bas' => $stockBas,
         ]);
     }
 

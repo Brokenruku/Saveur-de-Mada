@@ -138,7 +138,14 @@ final class TableauBordController
     }
 
     /**
-     * @return array{total_utilisateurs:int,total_clients:int,total_produits:int,total_commandes:int}
+     * @return array{
+     *     total_utilisateurs:int,
+     *     total_clients:int,
+     *     total_produits:int,
+     *     total_commandes:int,
+     *     alerte_stock_bas:int,
+     *     alerte_commandes_retard:int
+     * }
      */
     private function donneesGenerales(): array
     {
@@ -147,6 +154,8 @@ final class TableauBordController
             'total_clients' => $this->clients->compterActifs(),
             'total_produits' => $this->produits->compterActifs(),
             'total_commandes' => $this->commandes->compterActives(),
+            'alerte_stock_bas' => $this->produits->compterStockBas(),
+            'alerte_commandes_retard' => $this->commandes->compterActives('tous', true),
         ];
     }
 

@@ -85,7 +85,7 @@ final class ProduitConsultationTest extends TestCase
         $html = $view->fetch('produits/liste', [
             'base_url' => '/boutique/', 'produits' => $produits, 'page' => 1, 'total_pages' => 1,
             'recherche' => '', 'categories' => $this->produits->categoriesActives(),
-            'categorie' => null, 'tri' => 'nom_asc', 'peut_gerer' => false,
+            'categorie' => null, 'tri' => 'nom_asc', 'peut_gerer' => false, 'stock_bas' => false,
         ]);
         self::assertStringContainsString('/boutique/assets/images/poivre-noir-en-grains.png', $html);
         self::assertStringContainsString('/boutique/assets/images/clous-de-girofle.png', $html);
@@ -98,7 +98,7 @@ final class ProduitConsultationTest extends TestCase
         $html = $view->fetch('produits/liste', [
             'base_url' => '/boutique/', 'produits' => $this->produits->lister(), 'page' => 1, 'total_pages' => 1,
             'recherche' => '', 'categories' => $this->produits->categoriesActives(),
-            'categorie' => null, 'tri' => 'nom_asc', 'peut_gerer' => false,
+            'categorie' => null, 'tri' => 'nom_asc', 'peut_gerer' => false, 'stock_bas' => false,
         ]);
         self::assertStringContainsString('&lt;epice&gt;', $html);
         self::assertStringNotContainsString('<epice>', $html);
@@ -117,7 +117,7 @@ final class ProduitConsultationTest extends TestCase
         $html = $view->fetch('produits/liste', [
             'base_url' => '/boutique/', 'page' => 1, 'total_pages' => 1,
             'recherche' => '', 'categories' => [], 'categorie' => null,
-            'tri' => 'nom_asc', 'peut_gerer' => false,
+            'tri' => 'nom_asc', 'peut_gerer' => false, 'stock_bas' => false,
             'produits' => [[
                 'id' => 42, 'nom' => 'Vanille', 'categorie' => 'Épices',
                 'prix_ariary' => 15000, 'libelle_unite' => 'sachet', 'image' => null,
@@ -239,6 +239,7 @@ final class ProduitConsultationTest extends TestCase
             'categorie' => $categorieId,
             'tri' => 'prix_desc',
             'peut_gerer' => false,
+            'stock_bas' => false,
         ]);
 
         self::assertStringContainsString('name="q"', $html);
@@ -297,6 +298,35 @@ final class ProduitConsultationTest extends TestCase
                     && $data['categorie'] !== null
                     && $data['tri'] === 'prix_desc'
                     && $data['produits'][0]['nom'] === 'Poivre blanc en grains';
+            })
+        );
+
+        $this->controller($app)->liste();
+    }
+
+    public function testManagerCanOpenDatabaseFilteredLowStockCatalogue(): void
+    {
+        $this->db->exec('UPDATE produits SET quantite_stock = 99');
+        $this->db->exec("UPDATE produits SET quantite_stock = 5 WHERE sku = 'POIVRE-BLANC-100'");
+        $this->db->exec("UPDATE produits SET quantite_stock = 6 WHERE sku = 'POIVRE-NOIR-100'");
+        self::assertSame(1, $this->produits->compterStockBas());
+        self::assertSame(
+            ['Poivre blanc en grains'],
+            array_column($this->produits->lister(5, 0, '', null, 'nom_asc', true), 'nom')
+        );
+
+        $this->creerUtilisateur('manager', 2);
+        $request = new Request();
+        $request->query->setData(['stock_bas' => '1']);
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects(self::once())->method('render')->with(
+            'produits/liste',
+            self::callback(static function (array $data): bool {
+                return $data['stock_bas'] === true
+                    && $data['total_pages'] === 1
+                    && array_column($data['produits'], 'nom') === ['Poivre blanc en grains'];
             })
         );
 

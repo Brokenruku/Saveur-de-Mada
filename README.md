@@ -68,6 +68,16 @@ composer start
 
 Ouvrir <http://localhost:8000> sur navigateur
 
+## Alertes du tableau de bord
+
+Le tableau de bord signale les produits actifs dont le stock est inférieur ou égal
+à **5 unités**, ainsi que les commandes `draft` ou `confirmed` ouvertes depuis au
+moins **7 jours** (selon leur date de commande). Ces seuils sont définis dans
+`App\Model\Produit::SEUIL_STOCK_BAS` et `App\Model\Commande::DELAI_RETARD_JOURS`.
+Les nombres d’alertes et les listes filtrées sont calculés par la base de données.
+Les liens ouvrent le catalogue filtré sur le stock bas ou les commandes filtrées
+sur le retard.
+
 ## Vérification de l’adresse e-mail
 
 Après l’inscription, confirmez l’adresse avec le lien reçu avant de vous connecter.
