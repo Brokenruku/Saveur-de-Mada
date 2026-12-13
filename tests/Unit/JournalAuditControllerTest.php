@@ -79,7 +79,13 @@ final class JournalAuditControllerTest extends TestCase
         $this->session->set('auth_empreinte', hash('sha256', 'hash'));
         self::assertSame('admin', $this->auth->utilisateur()['role'] ?? null);
         $request = new Request();
-        $request->query->setData(['page' => '2']);
+        $request->query->setData([
+            'page' => '2',
+            'action' => 'changement_role',
+            'utilisateur' => '1',
+            'date_debut' => '2026-12-13',
+            'date_fin' => '2026-12-13',
+        ]);
         $this->app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
             ->addMethods(['request', 'render'])
@@ -109,8 +115,77 @@ final class JournalAuditControllerTest extends TestCase
                 self::assertStringContainsString('Rôle : user → admin', $html);
                 self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
                 self::assertStringNotContainsString('<script>alert(1)</script>', $html);
-                self::assertStringContainsString('/admin/journal?page=1', $html);
+                self::assertStringContainsString(
+                    '/admin/journal?action=changement_role&amp;utilisateur=1&amp;date_debut=2026-12-13&amp;date_fin=2026-12-13&amp;page=1',
+                    $html
+                );
                 self::assertStringContainsString('Page 2 sur 2', $html);
+                return true;
+            })
+        );
+
+        $this->controleur()->afficher();
+    }
+
+    public function testAuditFiltersCanBeCombinedAndUnexpectedDetailsAreHidden(): void
+    {
+        $this->db->exec('DELETE FROM journaux_audit');
+        $this->db->runQuery(
+            'INSERT INTO journaux_audit
+                (id_acteur, action, type_entite, id_entite, details, cree_le)
+             VALUES (?, ?, ?, ?, ?, ?)',
+            [1, 'changement_role', 'utilisateur', 2, '{"ancien_role":"user","nouveau_role":"admin","jeton":"secret-token"}', '2026-12-13 12:00:00']
+        );
+        $this->db->runQuery(
+            'INSERT INTO journaux_audit
+                (id_acteur, action, type_entite, id_entite, cree_le)
+             VALUES (?, ?, ?, ?, ?)',
+            [2, 'changement_role', 'utilisateur', 2, '2026-12-13 12:00:00']
+        );
+        $this->db->runQuery(
+            'INSERT INTO journaux_audit
+                (id_acteur, action, type_entite, id_entite, cree_le)
+             VALUES (?, ?, ?, ?, ?)',
+            [1, 'suppression', 'produit', 3, '2026-12-12 12:00:00']
+        );
+
+        $this->session->set('utilisateur_id', 1);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash'));
+        $request = new Request();
+        $request->query->setData([
+            'action' => 'changement_role',
+            'utilisateur' => '1',
+            'date_debut' => '2026-12-13',
+            'date_fin' => '2026-12-13',
+        ]);
+        $this->app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'render'])
+            ->getMock();
+        $this->app->method('request')->willReturn($request);
+        $this->app->expects(self::once())->method('render')->with(
+            'admin/journal',
+            self::callback(static function (array $data): bool {
+                self::assertSame(1, $data['total_entrees']);
+                self::assertCount(1, $data['journal']);
+                self::assertSame('changement_role', $data['journal'][0]['action']);
+                self::assertSame(1, $data['journal'][0]['id']);
+
+                $view = new View(dirname(__DIR__, 2) . '/app/views');
+                $view->set('est_connecte', true);
+                $view->set('csrf_deconnexion', '');
+                $view->set('peut_consulter_clients', false);
+                $view->set('peut_consulter_commandes', false);
+                $view->set('peut_consulter_tableau_bord', false);
+                $view->set('peut_gerer_comptes', true);
+                $view->set('peut_gerer_corbeille', false);
+                $view->set('peut_consulter_journal', true);
+                $html = $view->fetch('admin/journal', array_merge(['base_url' => '/'], $data));
+
+                self::assertStringNotContainsString('secret-token', $html);
+                self::assertStringNotContainsString('Rôle : user → admin', $html);
+                self::assertStringContainsString('value="changement_role" selected', $html);
+                self::assertStringContainsString('value="1" selected', $html);
                 return true;
             })
         );

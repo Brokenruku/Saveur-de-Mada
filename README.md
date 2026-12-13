@@ -56,6 +56,9 @@ Les changements de rôle sont enregistrés dans `journaux_audit` avec l’ancien
 nouveau rôle ainsi que l’acteur. Les attributions par commande CLI sont également
 journalisées, avec un acteur nul puisqu’elles sont effectuées hors session utilisateur.
 Les administrateurs peuvent consulter ces événements dans **/admin/journal**.
+Le journal peut être filtré par action, utilisateur et dates. Il ne contient pas de
+mots de passe, de condensats de mots de passe, de jetons ni de données de session ;
+les détails sont limités aux anciens et nouveaux rôles.
 
 ## Lancer le projet
 
