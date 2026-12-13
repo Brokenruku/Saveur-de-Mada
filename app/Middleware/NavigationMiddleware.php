@@ -34,6 +34,7 @@ final class NavigationMiddleware
         );
         $this->app->view()->set('peut_gerer_comptes', $this->autorisation->permet($role, 'comptes.gerer'));
         $this->app->view()->set('peut_gerer_corbeille', $this->autorisation->permet($role, 'corbeille.gerer'));
+        $this->app->view()->set('peut_consulter_journal', $this->autorisation->permet($role, 'journal.consulter'));
         $estConnecte = $utilisateur !== null;
 
         $this->app->view()->set('est_connecte', $estConnecte);

@@ -208,6 +208,16 @@ body.workspace-page > main {
     margin: 24px 0;
     font-size: 13px;
 }
+.journal-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 24px 0;
+    font-size: 13px;
+}
+.journal-pagination span { color: #705b4d; }
 
 .workspace-page main > dl, .product-detail dl {
     display: grid;

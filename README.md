@@ -55,7 +55,7 @@ Les autres comptes sont promus depuis **Comptes** par un administrateur. Le dern
 Les changements de rôle sont enregistrés dans `journaux_audit` avec l’ancien et le
 nouveau rôle ainsi que l’acteur. Les attributions par commande CLI sont également
 journalisées, avec un acteur nul puisqu’elles sont effectuées hors session utilisateur.
-L’écran de consultation du journal n’est pas encore disponible.
+Les administrateurs peuvent consulter ces événements dans **/admin/journal**.
 
 ## Lancer le projet
 
@@ -98,7 +98,7 @@ L'administrateur peut restaurer un client depuis la liste des clients ou le supp
 définitivement après confirmation. La restauration ne modifie pas ses commandes ;
 la suppression définitive est bloquée si des commandes existent. Aucune suppression
 automatique. Ces actions sont enregistrées dans `journaux_audit` ; l'écran du journal
-n'est pas encore disponible.
+est accessible aux administrateurs à `/admin/journal`.
 
 Les gestionnaires peuvent supprimer logiquement un produit après confirmation.
 La même corbeille permet aux administrateurs de restaurer les produits ou de

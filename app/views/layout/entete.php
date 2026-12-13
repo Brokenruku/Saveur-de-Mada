@@ -7,6 +7,7 @@
 /** @var bool $peut_consulter_tableau_bord */
 /** @var bool $peut_gerer_comptes */
 /** @var bool $peut_gerer_corbeille */
+/** @var bool $peut_consulter_journal */
 /** @var bool $est_connecte */
 /** @var string $csrf_deconnexion */
 ?>
@@ -49,6 +50,9 @@
             <?php endif; ?>
             <?php if ($peut_gerer_comptes ?? false): ?>
                 <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>comptes">Comptes</a>
+            <?php endif; ?>
+            <?php if ($peut_consulter_journal ?? false): ?>
+                <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>admin/journal">Journal</a>
             <?php endif; ?>
             <?php if ($peut_gerer_corbeille ?? false): ?>
                 <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>clients/corbeille">Corbeille</a>
