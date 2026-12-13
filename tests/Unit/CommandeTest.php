@@ -55,7 +55,8 @@ final class CommandeTest extends TestCase
             [1, 'Test', 'test@example.test', 'hash']
         );
         $this->db->runQuery(
-            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (2, ?, ?, ?, ?)',
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash, email_verifie_le)
+             VALUES (2, ?, ?, ?, ?, CURRENT_TIMESTAMP)',
             [2, '<script>alert(1)</script>', 'acteur@example.test', 'hash2']
         );
         $this->commandes = new Commande($this->db);

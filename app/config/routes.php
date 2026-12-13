@@ -12,6 +12,7 @@ use App\Controller\AuthentificationController;
 use App\Controller\ClientController;
 use App\Controller\CompteController;
 use App\Controller\CommandeController;
+use App\Controller\JournalAuditController;
 use App\Controller\ProduitController;
 use App\Controller\ReinitialisationController;
 use App\Controller\TableauBordController;
@@ -65,6 +66,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer']);
         $router->get('/comptes', [CompteController::class, 'liste']);
         $router->post('/comptes/@id:[0-9]+', [CompteController::class, 'modifier']);
+        $router->get('/admin/journal', [JournalAuditController::class, 'afficher']);
         $router->get('/tableau-de-bord', [TableauBordController::class, 'afficher']);
     }
 }, [SecurityHeadersMiddleware::class, NavigationMiddleware::class]);

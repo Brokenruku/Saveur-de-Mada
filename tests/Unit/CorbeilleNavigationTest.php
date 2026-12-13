@@ -45,8 +45,10 @@ final class CorbeilleNavigationTest extends TestCase
             $html = $view->fetch('layout/entete', array_merge(['base_url' => '/boutique/', 'titre' => 'Test'], $style));
             if ($visible) {
                 self::assertStringContainsString('href="/boutique/clients/corbeille">Corbeille</a>', $html);
+                self::assertStringContainsString('href="/boutique/admin/journal">Journal</a>', $html);
             } else {
                 self::assertStringNotContainsString('/clients/corbeille', $html);
+                self::assertStringNotContainsString('/admin/journal', $html);
             }
         }
         $id = $session->id();

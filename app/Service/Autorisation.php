@@ -20,6 +20,7 @@ final class Autorisation
         'produits.gerer' => ['manager', 'admin'],
         'tableau_bord.consulter' => ['manager', 'admin'],
         'comptes.gerer' => ['admin'],
+        'journal.consulter' => ['admin'],
     ];
 
     public function permet(string $role, string $action): bool
