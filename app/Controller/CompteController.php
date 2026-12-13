@@ -85,7 +85,12 @@ final class CompteController
             return;
         }
 
-        if (!$this->utilisateurs->modifierAcces((int) $identifiant, $role, $actif === '1')) {
+        if (!$this->utilisateurs->modifierAcces(
+            (int) $identifiant,
+            $role,
+            $actif === '1',
+            $administrateur['id']
+        )) {
             $this->app->response()->status(409);
             $this->afficherListe(
                 $administrateur,
