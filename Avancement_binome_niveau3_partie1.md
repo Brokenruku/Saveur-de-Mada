@@ -51,7 +51,7 @@
 |---|---|---|---|
 | Page de demande de réinitialisation | [x] | 10/12/2026 | ETU 1 |
 | Jeton aléatoire stocké avec une date d'expiration | [x] | 10/12/2026 | ETU 1 |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 10/12/2026 | ETU 2 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 10/12/2026 | ETU 1 |
 | Page de saisie du nouveau mot de passe | [x] | 10/12/2026 | ETU 1 |
 | Jeton à usage unique, invalidé après emploi | [x] | 10/12/2026 | ETU 1 |
 | Message identique que le compte existe ou non | [x] | 10/12/2026 | ETU 1 |

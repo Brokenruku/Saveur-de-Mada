@@ -99,6 +99,7 @@ final class CommandeController
         $this->app->render('commandes/detail', [
             'commande' => $commande,
             'lignes' => $this->commandes->lignes($commande['id']),
+            'historique_statuts' => $this->commandes->historiqueStatuts($commande['id']),
             'peut_modifier' => $commande['statut'] === 'draft' && $this->peutGererSansReponse(),
             'peut_changer_statut' => $this->peutChangerStatut(),
             'csrf_statut' => $this->peutChangerStatut() ? $this->auth->jetonCsrf() : '',
@@ -224,7 +225,8 @@ final class CommandeController
     /** @param string|int $id */
     public function changerStatut($id): void
     {
-        if ($this->utilisateurAutorise('commandes.changer_statut') === null || !$this->csrfValide()) {
+        $utilisateur = $this->utilisateurAutorise('commandes.changer_statut');
+        if ($utilisateur === null || !$this->csrfValide()) {
             return;
         }
 
@@ -241,7 +243,12 @@ final class CommandeController
             $this->app->halt(422, 'Changement de statut impossible pour cette commande.');
             return;
         }
-        if (!$this->commandes->changerStatut($commande['id'], $commande['statut'], $statut)) {
+        if (!$this->commandes->changerStatut(
+            $commande['id'],
+            $commande['statut'],
+            $statut,
+            $utilisateur['id']
+        )) {
             $this->app->halt(409, 'La commande a changé. Actualise la page et réessaie.');
             return;
         }

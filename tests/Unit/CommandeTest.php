@@ -32,7 +32,12 @@ final class CommandeTest extends TestCase
         $this->db = DatabaseFactory::create(new Config([
             'database' => ['driver' => 'sqlite', 'file_path' => ':memory:'],
         ]));
-        foreach (['20261207000000_epices', '20261208110000_images_produits', '20261211100000_corbeille_produits'] as $m) {
+        foreach ([
+            '20261207000000_epices',
+            '20261208110000_images_produits',
+            '20261211100000_corbeille_produits',
+            '20261213093000_historique_statuts_commandes',
+        ] as $m) {
             $sql = file_get_contents(__DIR__ . '/../../migrations/' . $m . '.sql');
             self::assertIsString($sql);
             $this->db->exec($sql);
@@ -47,6 +52,10 @@ final class CommandeTest extends TestCase
         $this->db->runQuery(
             'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (1, ?, ?, ?, ?)',
             [1, 'Test', 'test@example.test', 'hash']
+        );
+        $this->db->runQuery(
+            'INSERT INTO utilisateurs (id, id_role, nom, email, mot_de_passe_hash) VALUES (2, ?, ?, ?, ?)',
+            [2, '<script>alert(1)</script>', 'acteur@example.test', 'hash2']
         );
         $this->commandes = new Commande($this->db);
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_commandes_test_']);
@@ -145,10 +154,11 @@ final class CommandeTest extends TestCase
         self::assertNotNull($id);
         $this->db->runQuery('UPDATE commandes SET statut = ? WHERE id = ?', [$depart, $id]);
 
-        self::assertSame($autorisee, $this->commandes->changerStatut($id, $depart, $cible));
+        self::assertSame($autorisee, $this->commandes->changerStatut($id, $depart, $cible, 1));
         $commande = $this->commandes->trouverActive($id);
         self::assertNotNull($commande);
         self::assertSame($autorisee ? $cible : $depart, $commande['statut']);
+        self::assertCount($autorisee ? 1 : 0, $this->commandes->historiqueStatuts($id));
     }
 
     /** @return array<string,array{string,string,bool}> */
@@ -171,10 +181,86 @@ final class CommandeTest extends TestCase
     {
         $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
         self::assertNotNull($id);
-        self::assertTrue($this->commandes->changerStatut($id, 'draft', 'confirmed'));
-        self::assertFalse($this->commandes->changerStatut($id, 'draft', 'cancelled'));
+        self::assertTrue($this->commandes->changerStatut($id, 'draft', 'confirmed', 1));
+        self::assertFalse($this->commandes->changerStatut($id, 'draft', 'cancelled', 1));
         $this->db->runQuery('UPDATE commandes SET supprime_le = CURRENT_TIMESTAMP WHERE id = ?', [$id]);
-        self::assertFalse($this->commandes->changerStatut($id, 'confirmed', 'completed'));
+        self::assertFalse($this->commandes->changerStatut($id, 'confirmed', 'completed', 1));
+        self::assertCount(1, $this->commandes->historiqueStatuts($id));
+    }
+
+    public function testHistoryInsertFailureRollsBackStatusUpdate(): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        try {
+            $this->commandes->changerStatut($id, 'draft', 'confirmed', 999);
+            self::fail('L’utilisateur inexistant doit être refusé par la clé étrangère.');
+        } catch (\PDOException $e) {
+            self::assertFalse($this->db->inTransaction());
+        }
+
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        self::assertSame('draft', $commande['statut']);
+        self::assertSame([], $this->commandes->historiqueStatuts($id));
+    }
+
+    public function testHistoryIsOrderedAndEscapedInOrderDetail(): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        self::assertTrue($this->commandes->changerStatut($id, 'draft', 'confirmed', 2));
+        self::assertTrue($this->commandes->changerStatut($id, 'confirmed', 'completed', 2));
+        $historique = $this->commandes->historiqueStatuts($id);
+        self::assertSame(['draft', 'confirmed'], array_column($historique, 'ancien_statut'));
+        self::assertSame(['confirmed', 'completed'], array_column($historique, 'nouveau_statut'));
+        self::assertSame('<script>alert(1)</script>', $historique[0]['utilisateur']);
+
+        $commande = $this->commandes->trouverActive($id);
+        self::assertNotNull($commande);
+        $view = new View(dirname(__DIR__, 2) . '/app/views');
+        $view->set('peut_consulter_clients', true);
+        $view->set('peut_consulter_commandes', true);
+        $view->set('est_connecte', true);
+        $view->set('csrf_deconnexion', '');
+        $html = $view->fetch('commandes/detail', [
+            'base_url' => '/',
+            'commande' => $commande,
+            'lignes' => $this->commandes->lignes($id),
+            'historique_statuts' => $historique,
+            'peut_changer_statut' => false,
+            'csrf_statut' => '',
+            'peut_modifier' => false,
+        ]);
+        self::assertStringContainsString('Historique des statuts', $html);
+        self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        self::assertStringNotContainsString('<script>alert(1)</script>', $html);
+        self::assertStringContainsString('Brouillon', $html);
+        self::assertStringContainsString('Acceptée', $html);
+        self::assertStringContainsString('Terminée', $html);
+    }
+
+    public function testStatusEndpointRecordsTheConnectedUserNotTheOrderCreator(): void
+    {
+        $id = $this->commandes->creer(1, 1, null, [['id_produit' => 1, 'quantite' => 1]]);
+        self::assertNotNull($id);
+        $this->session->set('utilisateur_id', 2);
+        $this->session->set('auth_empreinte', hash('sha256', 'hash2'));
+        $controller = $this->controleur([
+            'csrf' => $this->auth->jetonCsrf(), 'statut' => 'confirmed',
+        ], ['response']);
+        $response = $this->getMockBuilder(\flight\net\Response::class)->disableOriginalConstructor()
+            ->onlyMethods(['status', 'header', 'send'])->getMock();
+        $response->expects(self::once())->method('status')->with(303);
+        $response->expects(self::once())->method('header')->with('Location', '/commandes/' . $id);
+        $this->app->method('response')->willReturn($response);
+
+        $controller->changerStatut((string) $id);
+
+        self::assertSame(2, (int) $this->db->runQuery(
+            'SELECT id_utilisateur FROM historique_statuts_commandes WHERE id_commande = ?',
+            [$id]
+        )->fetchColumn());
     }
 
     public function testManagerCanChangeStatusAndSeeAvailableActions(): void
@@ -195,6 +281,10 @@ final class CommandeTest extends TestCase
         $commande = $this->commandes->trouverActive($id);
         self::assertNotNull($commande);
         self::assertSame('confirmed', $commande['statut']);
+        self::assertSame(1, (int) $this->db->runQuery(
+            'SELECT id_utilisateur FROM historique_statuts_commandes WHERE id_commande = ?',
+            [$id]
+        )->fetchColumn());
 
         $view = new View(dirname(__DIR__, 2) . '/app/views');
         $view->set('peut_consulter_clients', true);
@@ -203,6 +293,7 @@ final class CommandeTest extends TestCase
         $view->set('csrf_deconnexion', '');
         $data = [
             'base_url' => '/', 'commande' => $commande, 'lignes' => $this->commandes->lignes($id),
+            'historique_statuts' => $this->commandes->historiqueStatuts($id),
             'peut_changer_statut' => true, 'csrf_statut' => 'jeton',
         ];
         $html = $view->fetch('commandes/detail', $data);
@@ -240,6 +331,10 @@ final class CommandeTest extends TestCase
         $commande = $this->commandes->trouverActive($id);
         self::assertNotNull($commande);
         self::assertSame('draft', $commande['statut']);
+        self::assertSame(0, (int) $this->db->runQuery(
+            'SELECT COUNT(*) FROM historique_statuts_commandes WHERE id_commande = ?',
+            [$id]
+        )->fetchColumn());
     }
 
     public function testOrderListFiltersByStatusAndSortsByDate(): void
@@ -596,6 +691,7 @@ final class CommandeTest extends TestCase
         $view->set('csrf_deconnexion', '');
         $html = $view->fetch('commandes/detail', [
             'base_url' => '/', 'commande' => $commande, 'lignes' => $this->commandes->lignes($id),
+            'historique_statuts' => [],
             'peut_modifier' => true,
         ]);
         self::assertStringContainsString('Vanille &lt;b&gt;', $html);
@@ -605,6 +701,7 @@ final class CommandeTest extends TestCase
         $commande['statut'] = 'confirmed';
         $html = $view->fetch('commandes/detail', [
             'base_url' => '/', 'commande' => $commande, 'lignes' => $this->commandes->lignes($id),
+            'historique_statuts' => [],
             'peut_modifier' => true,
         ]);
         self::assertStringNotContainsString('commandes/' . $id . '/modifier', $html);
