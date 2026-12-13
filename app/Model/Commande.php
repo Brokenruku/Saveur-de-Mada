@@ -31,17 +31,74 @@ final class Commande extends ActiveRecord
         $this->db = $db;
     }
 
-    public function changerStatut(int $id, string $ancienStatut, string $nouveauStatut): bool
+    public function changerStatut(
+        int $id,
+        string $ancienStatut,
+        string $nouveauStatut,
+        int $idUtilisateur
+    ): bool
     {
         if (!isset(self::TRANSITIONS[$ancienStatut][$nouveauStatut])) {
             return false;
         }
 
-        return $this->db->runQuery(
-            'UPDATE commandes SET statut = ?, modifie_le = CURRENT_TIMESTAMP
-             WHERE id = ? AND statut = ? AND supprime_le IS NULL',
-            [$nouveauStatut, $id, $ancienStatut]
-        )->rowCount() === 1;
+        $this->db->beginTransaction();
+        try {
+            $miseAJour = $this->db->runQuery(
+                'UPDATE commandes SET statut = ?, modifie_le = CURRENT_TIMESTAMP
+                 WHERE id = ? AND statut = ? AND supprime_le IS NULL',
+                [$nouveauStatut, $id, $ancienStatut]
+            );
+            if ($miseAJour->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $this->db->runQuery(
+                'INSERT INTO historique_statuts_commandes
+                    (id_commande, ancien_statut, nouveau_statut, id_utilisateur)
+                 VALUES (?, ?, ?, ?)',
+                [$id, $ancienStatut, $nouveauStatut, $idUtilisateur]
+            );
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * @return list<array{
+     *     ancien_statut:string,
+     *     nouveau_statut:string,
+     *     utilisateur:string,
+     *     change_le:string
+     * }>
+     */
+    public function historiqueStatuts(int $idCommande): array
+    {
+        $lignes = $this->db->runQuery(
+            'SELECT h.ancien_statut, h.nouveau_statut, u.nom AS utilisateur, h.change_le
+             FROM historique_statuts_commandes h
+             JOIN utilisateurs u ON u.id = h.id_utilisateur
+             WHERE h.id_commande = ?
+             ORDER BY h.change_le ASC, h.id ASC',
+            [$idCommande]
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $historique = [];
+        foreach ($lignes as $ligne) {
+            $historique[] = [
+                'ancien_statut' => (string) $ligne['ancien_statut'],
+                'nouveau_statut' => (string) $ligne['nouveau_statut'],
+                'utilisateur' => (string) $ligne['utilisateur'],
+                'change_le' => (string) $ligne['change_le'],
+            ];
+        }
+        return $historique;
     }
 
     /**

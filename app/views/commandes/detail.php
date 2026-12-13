@@ -2,6 +2,7 @@
 /** @var string $base_url */
 /** @var array{id:int,reference:string,statut:string,commande_le:string,notes:?string,id_client:int,client:string,createur:string,total:int} $commande */
 /** @var list<array{nom_produit:string,libelle_unite:string,quantite:int,prix_unitaire_ariary:int,sous_total:int}> $lignes */
+/** @var list<array{ancien_statut:string,nouveau_statut:string,utilisateur:string,change_le:string}> $historique_statuts */
 /** @var bool $peut_changer_statut */
 /** @var string $csrf_statut */
 /** @var bool $peut_modifier */
@@ -36,6 +37,24 @@ require __DIR__ . '/../layout/entete.php';
     </tbody>
 </table></div>
 <p><strong>Total : <?= number_format($commande['total'], 0, ',', ' ') ?> Ar</strong></p>
+<section aria-labelledby="historique-statuts-titre">
+    <h2 id="historique-statuts-titre">Historique des statuts</h2>
+    <?php if ($historique_statuts === []): ?>
+        <p>Aucun changement de statut enregistré.</p>
+    <?php else: ?>
+        <ol>
+            <?php foreach ($historique_statuts as $changement): ?>
+                <li>
+                    <time><?= htmlspecialchars($changement['change_le'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></time>
+                    —
+                    <?= htmlspecialchars(\App\Model\Commande::LIBELLES_STATUTS[$changement['ancien_statut']] ?? $changement['ancien_statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    → <?= htmlspecialchars(\App\Model\Commande::LIBELLES_STATUTS[$changement['nouveau_statut']] ?? $changement['nouveau_statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    (par <?= htmlspecialchars($changement['utilisateur'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    <?php endif; ?>
+</section>
 <?php if (($peut_modifier ?? false) && $commande['statut'] === 'draft'): ?>
     <p>
         <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/<?= $commande['id'] ?>/modifier">

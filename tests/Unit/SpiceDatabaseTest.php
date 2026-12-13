@@ -40,6 +40,10 @@ class SpiceDatabaseTest extends TestCase
         $seed = file_get_contents(__DIR__ . '/../../database/seed.sql');
         self::assertIsString($seed);
         $this->db->exec($seed);
+
+        $sql = file_get_contents(__DIR__ . '/../../migrations/20261213093000_historique_statuts_commandes.sql');
+        self::assertIsString($sql);
+        $apply->invoke(new MigrateCommand([]), $this->db, 'historique.sql', $sql);
     }
 
     public function testDemoOrdersKeepTheirHistoricalPrices(): void
@@ -51,6 +55,15 @@ class SpiceDatabaseTest extends TestCase
 
         self::assertSame(34000, (int) $total);
         self::assertSame(0, (int) $this->db->runQuery('SELECT est_actif FROM utilisateurs WHERE id = 1')->fetchColumn());
+        self::assertSame([], $this->db->runQuery('PRAGMA foreign_key_check')->fetchAll());
+    }
+
+    public function testStatusHistoryMigrationDoesNotInventPastChanges(): void
+    {
+        self::assertSame(
+            0,
+            (int) $this->db->runQuery('SELECT COUNT(*) FROM historique_statuts_commandes')->fetchColumn()
+        );
         self::assertSame([], $this->db->runQuery('PRAGMA foreign_key_check')->fetchAll());
     }
 
