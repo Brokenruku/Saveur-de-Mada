@@ -112,9 +112,9 @@ Pas encore définie. Champ `email_verifie_le` présent, vérification pas encore
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 13/12/2026 | ETU1 |
+| Enregistrement automatique à chaque changement de statut | [x] | 13/12/2026 | ETU1 |
+| Affichage chronologique dans le détail d'une commande | [x] | 13/12/2026 | ETU1 |
 | Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 09/12/2026 | ETU 1 |
 
 **Transitions autorisées (à compléter) :**
