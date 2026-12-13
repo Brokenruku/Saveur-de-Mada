@@ -1,5 +1,6 @@
 <?php
 /** @var string $base_url */
+/** @var callable(string):string $tr */
 /** @var bool $peut_gerer */
 /** @var bool $peut_changer_statut */
 /** @var string $csrf_statut */
@@ -24,49 +25,49 @@ if ($tri !== 'date_desc') {
 $suffixePagination = $parametresPagination === [] ? '' : '&amp;' . implode('&amp;', $parametresPagination);
 require __DIR__ . '/../layout/entete.php';
 ?>
-<h1>Commandes</h1>
+<h1><?= $tr('Commandes') ?></h1>
 <?php if ($peut_gerer): ?>
-    <p><a class="workspace-action" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/nouvelle">Créer une commande</a></p>
+    <p><a class="workspace-action" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/nouvelle"><?= $tr('Créer une commande') ?></a></p>
 <?php endif; ?>
 <form class="workspace-filters" method="get" action="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">
     <div>
-    <label for="statut">Filtrer par statut</label>
+    <label for="statut"><?= $tr('Filtrer par statut') ?></label>
     <select id="statut" name="statut">
-        <option value="tous"<?= $statut === 'tous' ? ' selected' : '' ?>>Tous les statuts</option>
-        <option value="draft"<?= $statut === 'draft' ? ' selected' : '' ?>>Brouillon</option>
-        <option value="confirmed"<?= $statut === 'confirmed' ? ' selected' : '' ?>>Acceptée</option>
-        <option value="completed"<?= $statut === 'completed' ? ' selected' : '' ?>>Terminée</option>
-        <option value="cancelled"<?= $statut === 'cancelled' ? ' selected' : '' ?>>Annulée</option>
+        <option value="tous"<?= $statut === 'tous' ? ' selected' : '' ?>><?= $tr('Tous les statuts') ?></option>
+        <option value="draft"<?= $statut === 'draft' ? ' selected' : '' ?>><?= $tr('Brouillon') ?></option>
+        <option value="confirmed"<?= $statut === 'confirmed' ? ' selected' : '' ?>><?= $tr('Acceptée') ?></option>
+        <option value="completed"<?= $statut === 'completed' ? ' selected' : '' ?>><?= $tr('Terminée') ?></option>
+        <option value="cancelled"<?= $statut === 'cancelled' ? ' selected' : '' ?>><?= $tr('Annulée') ?></option>
     </select>
     </div>
     <div>
-    <label for="tri">Trier par date</label>
+    <label for="tri"><?= $tr('Trier par date') ?></label>
     <select id="tri" name="tri">
-        <option value="date_desc"<?= $tri === 'date_desc' ? ' selected' : '' ?>>Plus récentes</option>
-        <option value="date_asc"<?= $tri === 'date_asc' ? ' selected' : '' ?>>Plus anciennes</option>
+        <option value="date_desc"<?= $tri === 'date_desc' ? ' selected' : '' ?>><?= $tr('Plus récentes') ?></option>
+        <option value="date_asc"<?= $tri === 'date_asc' ? ' selected' : '' ?>><?= $tr('Plus anciennes') ?></option>
     </select>
     </div>
     <div>
-    <label for="retard">Commandes en retard (7 jours minimum)</label>
+    <label for="retard"><?= $tr('Commandes en retard (7 jours minimum)') ?></label>
     <input id="retard" type="checkbox" name="retard" value="1"<?= $retard ? ' checked' : '' ?>>
     </div>
-    <button type="submit">Appliquer</button>
+    <button type="submit"><?= $tr('Appliquer') ?></button>
     <?php if ($statut !== 'tous' || $tri !== 'date_desc' || $retard): ?>
-        <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes">Effacer les filtres</a>
+        <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes"><?= $tr('Effacer les filtres') ?></a>
     <?php endif; ?>
 </form>
 <p><?= $total_commandes ?> commande<?= $total_commandes > 1 ? 's' : '' ?></p>
 <?php if ($commandes === []): ?>
-    <p>Aucune commande ne correspond à ces critères.</p>
+    <p><?= $tr('Aucune commande ne correspond à ces critères.') ?></p>
 <?php else: ?>
     <div class="table-scroll" role="region" aria-label="Liste des commandes" tabindex="0"><table>
-        <thead><tr><th>Référence</th><th>Client</th><th>Statut</th><th>Date</th><th>Total (Ar)</th><?php if ($peut_changer_statut ?? false): ?><th>Actions</th><?php endif; ?></tr></thead>
+        <thead><tr><th><?= $tr('Référence') ?></th><th><?= $tr('Client') ?></th><th><?= $tr('Statut') ?></th><th><?= $tr('Date') ?></th><th><?= $tr('Total (Ar)') ?></th><?php if ($peut_changer_statut ?? false): ?><th><?= $tr('Actions') ?></th><?php endif; ?></tr></thead>
         <tbody>
         <?php foreach ($commandes as $commande): ?>
             <tr>
                 <td><a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes/<?= $commande['id'] ?>"><?= htmlspecialchars($commande['reference'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a></td>
                 <td><?= htmlspecialchars($commande['client'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
-                <td><?= htmlspecialchars(\App\Model\Commande::LIBELLES_STATUTS[$commande['statut']] ?? $commande['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                <td><?= $tr(\App\Model\Commande::LIBELLES_STATUTS[$commande['statut']] ?? $commande['statut']) ?></td>
                 <td><?= htmlspecialchars($commande['commande_le'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                 <td><?= number_format($commande['total'], 0, ',', ' ') ?></td>
                 <?php if ($peut_changer_statut ?? false): ?>
@@ -80,11 +81,11 @@ require __DIR__ . '/../layout/entete.php';
 <?php if ($total_pages > 1): ?>
     <nav aria-label="Pagination des commandes">
         <?php if ($page > 1): ?>
-            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes?page=<?= $page - 1 ?><?= $suffixePagination ?>">Précédent</a>
+            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes?page=<?= $page - 1 ?><?= $suffixePagination ?>"><?= $tr('Précédent') ?></a>
         <?php endif; ?>
         <span>Page <?= $page ?> sur <?= $total_pages ?></span>
         <?php if ($page < $total_pages): ?>
-            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes?page=<?= $page + 1 ?><?= $suffixePagination ?>">Suivant</a>
+            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>commandes?page=<?= $page + 1 ?><?= $suffixePagination ?>"><?= $tr('Suivant') ?></a>
         <?php endif; ?>
     </nav>
 <?php endif; ?>

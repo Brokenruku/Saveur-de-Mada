@@ -1,9 +1,10 @@
 <?php
 /** @var string $base_url */
+/** @var callable(string):string $tr */
 /** @var list<array{id:int,nom:string,categorie:string,prix_ariary:int,libelle_unite:string,image:?string}> $produits */
 ?>
 <?php if ($produits === []): ?>
-    <p class="catalogue-empty">Aucun produit ne correspond à votre recherche.</p>
+    <p class="catalogue-empty"><?= $tr('Aucun produit ne correspond à votre recherche.') ?></p>
 <?php else: ?>
     <div class="produit-grid">
         <?php foreach ($produits as $produit): ?>
@@ -13,7 +14,7 @@
                     <?php if ($produit['image'] !== null && $produit['image'] !== ''): ?>
                         <img src="<?= htmlspecialchars($base_url . $produit['image'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" loading="lazy">
                     <?php else: ?>
-                        <span>Image à venir</span>
+                        <span><?= $tr('Image à venir') ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="produit-info">

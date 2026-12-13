@@ -1,5 +1,6 @@
 <?php
 /** @var string $base_url */
+/** @var callable(string):string $tr */
 /** @var int $page */
 /** @var int $total_pages */
 /** @var string $recherche */
@@ -29,17 +30,17 @@ require __DIR__ . '/../layout/entete.php';
 ?>
 <div class="catalogue">
 <section class="catalogue-intro" aria-labelledby="catalogue-titre">
-    <p class="catalogue-eyebrow">Saveur de Mada · Notre sélection</p>
-    <h1 id="catalogue-titre">Les saveurs de <span>Madagascar.</span></h1>
-    <p>Des épices choisies avec soin, pour donner du caractère à chaque plat.</p>
+    <p class="catalogue-eyebrow">Saveur de Mada · <?= $tr('Notre sélection') ?></p>
+    <h1 id="catalogue-titre"><?= $tr('Les saveurs de') ?> <span>Madagascar.</span></h1>
+    <p><?= $tr('Des épices choisies avec soin, pour donner du caractère à chaque plat.') ?></p>
 </section>
 <div class="catalogue-heading">
     <div>
-        <p class="catalogue-eyebrow">À découvrir</p>
-        <h2>Notre sélection d'épices</h2>
+        <p class="catalogue-eyebrow"><?= $tr('À découvrir') ?></p>
+        <h2><?= $tr("Notre sélection d'épices") ?></h2>
     </div>
 <?php if ($peut_gerer): ?>
-    <a class="catalogue-add" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>produits/nouveau">+ Créer un produit</a>
+    <a class="catalogue-add" href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>produits/nouveau">+ <?= $tr('Créer un produit') ?></a>
 <?php endif; ?>
 </div>
 <?php if ($stock_bas): ?>
@@ -50,7 +51,7 @@ require __DIR__ . '/../layout/entete.php';
         <input type="hidden" name="stock_bas" value="1">
     <?php endif; ?>
     <div class="catalogue-filter catalogue-search">
-    <label for="q">Rechercher</label>
+    <label for="q"><?= $tr('Rechercher') ?></label>
     <input
         type="search"
         id="q"
@@ -60,9 +61,9 @@ require __DIR__ . '/../layout/entete.php';
     >
     </div>
     <div class="catalogue-filter">
-    <label for="categorie">Catégorie</label>
+    <label for="categorie"><?= $tr('Catégorie') ?></label>
     <select id="categorie" name="categorie">
-        <option value="">Toutes les catégories</option>
+        <option value=""><?= $tr('Toutes les catégories') ?></option>
         <?php foreach ($categories as $optionCategorie): ?>
             <option value="<?= $optionCategorie['id'] ?>"<?= $categorie === $optionCategorie['id'] ? ' selected' : '' ?>>
                 <?= htmlspecialchars($optionCategorie['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
@@ -71,28 +72,28 @@ require __DIR__ . '/../layout/entete.php';
     </select>
     </div>
     <div class="catalogue-filter">
-    <label for="tri">Trier par</label>
+    <label for="tri"><?= $tr('Trier par') ?></label>
     <select id="tri" name="tri">
-        <option value="nom_asc"<?= $tri === 'nom_asc' ? ' selected' : '' ?>>Nom (A à Z)</option>
-        <option value="nom_desc"<?= $tri === 'nom_desc' ? ' selected' : '' ?>>Nom (Z à A)</option>
-        <option value="prix_asc"<?= $tri === 'prix_asc' ? ' selected' : '' ?>>Prix croissant</option>
-        <option value="prix_desc"<?= $tri === 'prix_desc' ? ' selected' : '' ?>>Prix décroissant</option>
+        <option value="nom_asc"<?= $tri === 'nom_asc' ? ' selected' : '' ?>><?= $tr('Nom (A à Z)') ?></option>
+        <option value="nom_desc"<?= $tri === 'nom_desc' ? ' selected' : '' ?>><?= $tr('Nom (Z à A)') ?></option>
+        <option value="prix_asc"<?= $tri === 'prix_asc' ? ' selected' : '' ?>><?= $tr('Prix croissant') ?></option>
+        <option value="prix_desc"<?= $tri === 'prix_desc' ? ' selected' : '' ?>><?= $tr('Prix décroissant') ?></option>
     </select>
     </div>
-    <button type="submit">Appliquer</button>
+    <button type="submit"><?= $tr('Appliquer') ?></button>
     <?php if ($stock_bas || $recherche !== '' || $categorie !== null || $tri !== 'nom_asc'): ?>
-        <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Effacer les filtres</a>
+        <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= $tr('Effacer les filtres') ?></a>
     <?php endif; ?>
 </form>
 <?php require __DIR__ . '/tableau.php'; ?>
 <?php if ($total_pages > 1): ?>
     <nav class="catalogue-pagination" aria-label="Pagination des produits">
         <?php if ($page > 1): ?>
-            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>?page=<?= $page - 1 ?><?= $suffixePagination ?>">Précédent</a>
+            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>?page=<?= $page - 1 ?><?= $suffixePagination ?>"><?= $tr('Précédent') ?></a>
         <?php endif; ?>
         <span>Page <?= $page ?> sur <?= $total_pages ?></span>
         <?php if ($page < $total_pages): ?>
-            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>?page=<?= $page + 1 ?><?= $suffixePagination ?>">Suivant</a>
+            <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>?page=<?= $page + 1 ?><?= $suffixePagination ?>"><?= $tr('Suivant') ?></a>
         <?php endif; ?>
     </nav>
 <?php endif; ?>

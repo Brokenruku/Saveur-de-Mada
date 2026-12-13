@@ -6,6 +6,7 @@ namespace App\Middleware;
 
 use App\Service\Authentification;
 use App\Service\Autorisation;
+use App\Model\PreferenceUtilisateur;
 use flight\Engine;
 
 final class NavigationMiddleware
@@ -13,12 +14,14 @@ final class NavigationMiddleware
     private Engine $app;
     private Authentification $auth;
     private Autorisation $autorisation;
+    private PreferenceUtilisateur $preferences;
 
-    public function __construct(Engine $app, Authentification $auth, Autorisation $autorisation)
+    public function __construct(Engine $app, Authentification $auth, Autorisation $autorisation, PreferenceUtilisateur $preferences)
     {
         $this->app = $app;
         $this->auth = $auth;
         $this->autorisation = $autorisation;
+        $this->preferences = $preferences;
     }
 
     /** @param array<string,mixed> $params */
@@ -37,6 +40,11 @@ final class NavigationMiddleware
         $this->app->view()->set('peut_consulter_journal', $this->autorisation->permet($role, 'journal.consulter'));
         $estConnecte = $utilisateur !== null;
 
+        $preferences = $estConnecte
+            ? $this->preferences->lire($utilisateur['id'])
+            : ['langue' => 'fr', 'notifications_activees' => true];
+        $this->app->view()->set('preferences', $preferences);
+        $this->app->view()->set('langue', $preferences['langue']);
         $this->app->view()->set('est_connecte', $estConnecte);
         $this->app->view()->set(
             'csrf_deconnexion',

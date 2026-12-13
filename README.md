@@ -46,6 +46,20 @@ php runway role:attribuer adresse@example.com admin
 
 Les autres comptes sont promus depuis **Comptes** par un administrateur. Le dernier administrateur actif ne peut pas être désactivé ni rétrogradé.
 
+Dans **Mon espace**, les préférences permettent de choisir le français ou le malgache
+et d'activer ou désactiver les notifications. Le choix est lié au compte et conservé
+après reconnexion, y compris sur un autre navigateur. Seuls les libellés principaux
+de navigation, profil, commandes et catalogue sont traduits ; les données et certains
+messages restent en français. Le réglage des notifications est enregistré mais aucun
+envoi de notification n'est mis en place.
+
+Exécutez `php runway migrate` pour créer `preferences_utilisateur` et recopier les
+valeurs existantes, sans modifier les anciennes colonnes ; elles ne servent plus aux
+préférences de l'application. Les nouveaux comptes et les sessions anciennes sans
+préférences utilisent par défaut le français et les notifications activées. Une langue
+historique non prise en charge est conservée en base mais affichée en français jusqu'à
+son remplacement par l'utilisateur. Cette migration métier est prévue pour SQLite.
+
 | Rôle | Droits |
 |---|---|
 | Utilisateur | Consulter le catalogue, gérer les clients et les commandes, modifier son profil |

@@ -221,6 +221,7 @@
 .profil-logout button:hover { color: #2E5A44; }
 .profil-content { padding: clamp(24px, 4vw, 42px); background: #fff; box-shadow: 0 18px 55px rgba(96, 48, 16, .05); }
 .profil-form { max-width: 620px; }
+.profil-form + .profil-form { margin-top: 32px; padding-top: 26px; border-top: 1px solid #e8dfd5; }
 .profil-section-heading h2 { margin: 0; font-size: 21px; }
 .profil-section-heading p { margin: 8px 0 2px; color: #705b4d; font-size: 13px; line-height: 1.6; }
 .profil-security { margin-top: 12px; padding-top: 26px; border-top: 1px solid #e8dfd5; }

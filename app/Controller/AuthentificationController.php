@@ -209,7 +209,7 @@ final class AuthentificationController
         $emailEnAttente = $query->__get('email_en_attente');
         $message = $emailEnAttente === '1'
             ? 'Un lien de confirmation a été envoyé à la nouvelle adresse. Votre adresse actuelle reste utilisée jusqu’à sa confirmation.'
-            : ($modification === '1' ? 'Votre compte a été mis à jour.' : '');
+            : ($modification === '1' || $query->__get('preferences') === '1' ? 'Votre compte a été mis à jour.' : '');
         $this->afficherEspace($utilisateur, $utilisateur['nom'], $utilisateur['email'], '', $message);
     }
 

@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Middleware\NavigationMiddleware;
 use App\Model\TentativeConnexion;
+use App\Model\PreferenceUtilisateur;
 use App\Model\Utilisateur;
 use App\Service\Authentification;
 use App\Service\Autorisation;
@@ -25,6 +26,9 @@ final class CorbeilleNavigationTest extends TestCase
         $schema = file_get_contents(__DIR__ . '/../../migrations/20261207000000_epices.sql');
         self::assertIsString($schema);
         $db->exec($schema);
+        $migration = file_get_contents(__DIR__ . '/../../migrations/20261213220000_preferences_utilisateur.sql');
+        self::assertIsString($migration);
+        $db->exec($migration);
         $session = new Session(['test_mode' => true, 'prefix' => 'saveur_nav_corbeille_test_']);
         if ($roleId !== 0) {
             $db->runQuery(
@@ -39,7 +43,7 @@ final class CorbeilleNavigationTest extends TestCase
         $view = new View(dirname(__DIR__, 2) . '/app/views');
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()->addMethods(['view'])->getMock();
         $app->method('view')->willReturn($view);
-        (new NavigationMiddleware($app, $auth, new Autorisation()))->before([]);
+        (new NavigationMiddleware($app, $auth, new Autorisation(), new PreferenceUtilisateur($db)))->before([]);
 
         foreach ([[], ['style_auth' => true], ['style_catalogue' => true]] as $style) {
             $html = $view->fetch('layout/entete', array_merge(['base_url' => '/boutique/', 'titre' => 'Test'], $style));

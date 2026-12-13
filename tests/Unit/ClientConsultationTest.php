@@ -8,6 +8,7 @@ use App\Controller\ClientController;
 use App\Middleware\NavigationMiddleware;
 use App\Model\Client;
 use App\Model\Produit;
+use App\Model\PreferenceUtilisateur;
 use App\Model\TentativeConnexion;
 use App\Model\Utilisateur;
 use App\Service\Authentification;
@@ -40,6 +41,9 @@ final class ClientConsultationTest extends TestCase
         $migration = file_get_contents(__DIR__ . '/../../migrations/20261211100000_corbeille_produits.sql');
         self::assertIsString($migration);
         $this->db->exec($migration);
+        $preferences = file_get_contents(__DIR__ . '/../../migrations/20261213220000_preferences_utilisateur.sql');
+        self::assertIsString($preferences);
+        $this->db->exec($preferences);
         $this->clients = new Client($this->db);
         $this->session = new Session(['test_mode' => true, 'prefix' => 'saveur_clients_test_']);
         $this->auth = new Authentification(new Utilisateur($this->db), new TentativeConnexion($this->db), $this->session);
@@ -446,7 +450,7 @@ final class ClientConsultationTest extends TestCase
         $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()
             ->addMethods(['view'])->getMock();
         $app->method('view')->willReturn($view);
-        (new NavigationMiddleware($app, $this->auth, new Autorisation()))->before([]);
+        (new NavigationMiddleware($app, $this->auth, new Autorisation(), new PreferenceUtilisateur($this->db)))->before([]);
         $html = $view->fetch('clients/liste', [
             'base_url' => '/boutique/', 'clients' => [], 'peut_gerer' => false,
             'page' => 1, 'total_pages' => 1, 'total_clients' => 0, 'recherche' => '',
